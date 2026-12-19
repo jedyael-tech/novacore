@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demandas de infra NovaNet</title>
+<meta name="claude:search" content="Quadro de demandas de infraestrutura de um provedor de internet. A equipe cadastra cada demanda com local, prioridade e responsável, e marca com os botões Feito ou Não feito. Cada demanda pode ter prazo, foto e mostra quem a marcou. Cada demanda guarda várias fotos e várias localizações GPS registradas pelos técnicos no local. Visual em azul profundo com destaque ciano, filtros por situação e contadores no topo. Cada demanda pode ser agendada para uma data e hora e atribuída a um técnico. Tem comentários por demanda e controle de material usado e estoque por técnico. Tem papéis de admin e técnico. Funciona como um checklist ou rastreador de tarefas compartilhado.">
+<link rel="icon" href="logo.jpg">
+<link rel="apple-touch-icon" href="logo.jpg">
+<meta name="apple-mobile-web-app-title" content="Demandas NovaNet">
+<meta name="theme-color" content="#04123a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef4ff,#06102a);--card:light-dark(#fff,#0d1c44);--ink:light-dark(#0a1633,#e8f0ff);--mute:light-dark(#4d5d80,#9fb0d6);--line:light-dark(#d3def5,#1d3266);--blue:#0b3fd1;--cyan:#16d9f0;--ok:light-dark(#0e8a4b,#3ee08b);--no:light-dark(#c62828,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Sora,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0;font-weight:600}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#login{position:fixed;inset:0;background:linear-gradient(135deg,#04123a,#0b3fd1);display:grid;place-items:center;padding:16px;z-index:20}
+#login form{display:grid;grid-template-columns:minmax(0,1fr);max-width:380px;width:100%;margin:0}
+#login h2{font-size:24px}#login p{margin:0;color:var(--mute);font-size:14px}
+#lerr{color:var(--no);min-height:1.2em}
+#login .lg{width:96px;height:96px;border-radius:50%;justify-self:center;box-shadow:0 0 24px rgba(22,217,240,.5)}
+.out{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);padding:0 12px;float:right;min-height:36px;font-size:14px}
+</style>
+<div id="login"><form id="lf">
+<img class="lg" src="logo.jpg" alt="NovaNet" width="96" height="96">
+<h2>NovaCore · Infra</h2><p>Entre com o seu WhatsApp e a mesma senha do app de ponto.</p>
+<label>WhatsApp (com DDD)<input id="le" type="tel" inputmode="tel" autocomplete="username" placeholder="(85) 99999-9999" required></label>
+<label>Senha<input id="lp" type="password" autocomplete="current-password" required></label>
+<label id="lnw" hidden>Seu nome (aparece em "Feito por")<input id="ln" maxlength="40"></label>
+<button class="add" type="submit">Entrar</button><p id="lerr"></p>
+</form></div>
+<style>
+header{background:linear-gradient(135deg,#04123a,#0b3fd1);color:#fff;padding:28px 0 22px}
+header p{margin:6px 0 18px;color:#bfe9ff}
+header h1{font-size:clamp(30px,6vw,46px)}
+header h1 b{color:var(--cyan)}
+.marca{display:flex;align-items:center;gap:14px}.hl{width:64px;height:64px;border-radius:50%;flex:none;box-shadow:0 0 18px rgba(22,217,240,.55)}
+@media(max-width:560px){.hl{width:52px;height:52px}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:rgba(255,255,255,.08);border:1px solid rgba(22,217,240,.35);border-radius:14px;padding:12px}
+.stat strong{display:block;font:800 30px/1 Sora,sans-serif}
+.stat span{font-size:14px;color:#cfe6ff}
+</style>
+<header><div class="wrap">
+<button class="out" id="sair" type="button">Sair</button>
+<div class="marca"><img class="hl" src="logo.jpg" alt="NovaNet" width="64" height="64"><h1>Demandas de infra <b>NovaNet</b></h1></div>
+<p>Cadastre, acompanhe e marque cada demanda como feita ou não feita.</p>
+<div class="stats">
+<div class="stat"><strong id="nAb">0</strong><span>Abertas</span></div>
+<div class="stat"><strong id="nOk">0</strong><span>Feitas</span></div>
+<div class="stat"><strong id="nNo">0</strong><span>Não feitas</span></div>
+</div>
+<div class="navv" role="group" aria-label="Seção"><button type="button" data-v="demandas" aria-pressed="true">📋 Demandas</button><button type="button" data-v="estoque" aria-pressed="false">📦 Estoque</button><button type="button" data-v="equipe" class="soadm" aria-pressed="false">👥 Equipe</button><a href="ponto/" class="ponto-link">⏱ Ponto</a></div>
+</div></header>
+
+<style>
+form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:18px 0;display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+form h2{grid-column:1/-1;font-size:20px}
+form .full{grid-column:1/-1}
+.foto3{grid-column:span 3}@media(max-width:640px){.foto3{grid-column:1/-1}}
+.nofoto .foto3,.nofoto .cam{display:none}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+.add{background:var(--cyan);color:#04123a;grid-column:1/-1}
+@media(max-width:640px){form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.note{font-size:13px;color:var(--mute);margin:0 0 6px}
+</style>
+<main class="wrap">
+<div id="demandas">
+<form id="f">
+<h2>Nova demanda</h2>
+<label class="full">O que precisa ser feito<input id="t" required maxlength="160" placeholder="Ex.: trocar ONU da CTO 14"></label>
+<label>Local<input id="l" maxlength="160" placeholder="Bairro, POP, CTO"><button type="button" id="lgps" style="margin-top:6px;min-height:40px;border-radius:10px;border:1px solid rgba(34,211,238,.5);background:transparent;color:#22D3EE;font:inherit;font-weight:600;cursor:pointer">📍 Usar minha localização</button></label>
+<label>Tipo<select id="c"><option>Fibra</option><option>Rede/POP</option><option>Instalação</option><option>Manutenção</option><option>Chip 5G</option><option>Outro</option></select></label>
+<label>Prioridade<select id="p"><option>Alta</option><option selected>Média</option><option>Baixa</option></select></label>
+<label>Técnico<select id="r"><option value="">Sem técnico</option><option>Jarlison</option><option>Gustavo</option><option>Robson</option><option>Jarlison e Gustavo</option></select></label>
+<label>Agendado para<input id="ag" type="datetime-local"></label>
+<label>Prazo<input id="d" type="date"></label>
+<label class="foto3" style="grid-column:span 2">Fotos (opcional, pode escolher várias)<input id="ph" type="file" accept="image/*" multiple></label>
+<button class="add" type="submit">Adicionar demanda</button>
+</form>
+<p class="note" id="sync">Conectando…</p>
+
+<style>
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.tabs button{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 14px}
+.tabs button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+#q{flex:1 1 180px}
+ul{list-style:none;margin:0 0 40px;padding:0;display:grid;gap:10px}
+li{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+li.feito{border-left-color:var(--ok)}li.nao{border-left-color:var(--no)}
+li h3{margin:0 0 4px;font-size:17px}
+li.feito h3{text-decoration:line-through;color:var(--mute)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mute)}
+.tag{border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.Alta{color:var(--no);border-color:currentColor}
+.st{font-weight:600}.feito .st{color:var(--ok)}.nao .st{color:var(--no)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}
+.ok{background:var(--ok);color:#fff}.no{background:var(--no);color:#fff}
+.ok,.no{padding:0 14px}
+.del{background:transparent;color:var(--mute);border:1px solid var(--line);width:44px}
+.off{opacity:.45}
+.late{color:var(--no);border-color:currentColor;font-weight:600}
+.thumb{display:block;margin-top:8px;width:96px;height:72px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bloco{margin-top:8px;font-size:14px}.bloco summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:32px}
+.sub{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}.sub li{background:none;border:0;padding:0;display:block;color:var(--mute)}.sub a{color:var(--ink)}
+.galeria{display:flex;flex-wrap:wrap;gap:6px}.galeria .thumb{margin-top:0}
+.cam{width:auto!important;padding:0 12px}
+.del{display:none}body.admin .del{display:block}
+.cmt,.mat{background:transparent;color:var(--ink);border:1px solid var(--line);padding:0 12px}
+.modal{position:fixed;inset:0;background:rgba(2,8,26,.7);display:none;place-items:center;padding:16px;z-index:15}.modal.on{display:grid}
+.modal form{grid-template-columns:minmax(0,1fr);width:100%;max-width:440px;margin:0;max-height:90vh;overflow:auto}
+.modal textarea{min-height:90px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;resize:vertical}
+.clist{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:40vh;overflow:auto}
+.clist li{display:block;padding:10px;border-left:3px solid var(--cyan);border-radius:10px}
+.clist small,.sub small{color:var(--mute)}
+.navv{display:flex;gap:8px;margin-top:14px}.navv button{white-space:nowrap;flex:1 1 0;padding:0 8px!important;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(22,217,240,.4);padding:0 16px}.navv button[aria-pressed=true]{background:var(--cyan);color:#04123a}
+#estoque,#equipe{display:none}body[data-v=estoque] #estoque,body[data-v=equipe] #equipe{display:block}body[data-v=estoque] #demandas,body[data-v=equipe] #demandas{display:none}
+.navv .ponto-link{white-space:nowrap;flex:1 1 0;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600;border-radius:12px;padding:0 8px;min-height:44px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(22,217,240,.4)}.navv{gap:6px!important}.navv button,.navv .ponto-link{font-size:13.5px!important;padding:0 6px!important;min-width:0;flex:1 1 auto!important}.navv .soadm{display:none}body.admin .navv .soadm{display:block}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}.prow small{display:block;color:var(--mute);overflow-wrap:anywhere}
+.papel{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;background:var(--cyan);color:#04123a;margin-left:6px}
+.tecs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin:16px 0}
+.tec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.tec h3{margin:0 0 8px;font-size:18px}
+.tec table{width:100%;border-collapse:collapse;font-size:15px}.tec td{padding:5px 0;border-bottom:1px solid var(--line)}.tec td:last-child{text-align:right;font-weight:600}
+.neg{color:var(--no)}
+.adm{display:none}body.admin .adm{display:grid}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink,#fff);font-weight:600;font-size:15px}.chk input{width:20px;height:20px;min-height:0;accent-color:var(--cyan);margin:0}
+#cadf [hidden]{display:none}
+.hist{list-style:none;margin:0 0 40px;padding:0;display:grid;gap:6px}.hist li{display:block;padding:10px 12px;font-size:14px;border-left-width:4px}
+.hist li.entrega,.hist li.entrada{border-left-color:var(--ok)}
+.tec.princ{border:2px solid var(--cyan)}.hist li.uso{border-left-color:var(--cyan)}.hist li.devolucao,.hist li.ajuste{border-left-color:var(--mute)}
+.mrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}.mrow button{min-height:36px;padding:0 10px;background:transparent;border:1px solid var(--line);color:var(--mute)}
+h2.sec{font-size:22px;margin:22px 0 4px}
+#agm{position:fixed;inset:0;background:rgba(2,8,26,.7);display:none;place-items:center;padding:16px;z-index:15}#agm.on{display:grid}
+#agm form{grid-template-columns:minmax(0,1fr);width:100%;max-width:420px;margin:0}
+#ft{flex:0 1 190px}
+.agenda{color:var(--ink);border-color:var(--cyan)}.agenda.hoje{background:var(--cyan);color:#04123a;border-color:var(--cyan);font-weight:600}
+.agb{background:transparent;color:var(--ink);border:1px solid var(--line);padding:0 12px}
+.loc{background:transparent;color:var(--ink);border:1px solid var(--line);padding:0 12px}
+.loc[disabled]{opacity:.5}
+.mapa a{color:inherit}
+.cam{background:transparent;color:var(--mute);border:1px solid var(--line);width:44px}
+.who{font-style:normal}
+#view{position:fixed;inset:0;background:rgba(2,8,26,.9);display:none;place-items:center;padding:16px;z-index:9}
+#view.on{display:grid}#view img{max-width:100%;max-height:85vh;border-radius:12px}
+#view button{position:absolute;top:12px;right:12px;background:#fff;color:#04123a;padding:0 16px}
+.empty{color:var(--mute);text-align:center;padding:30px;border:1px dashed var(--line);border-radius:14px}
+input[type=date],input[type=datetime-local]{width:100%;-webkit-appearance:none;appearance:none;min-height:44px}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.filtros #q{flex:1 1 200px}
+@media(max-width:560px){li{grid-template-columns:minmax(0,1fr);padding:12px}
+.acts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.acts button{width:auto!important;padding:0 4px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ok,.no{grid-column:span 3;min-height:48px;font-size:15px!important}
+.agb,.loc{grid-column:span 2}.cam,.del{grid-column:span 1}
+.cam .tx{display:inline}
+.acts .agb,.acts .loc,.acts .cam,.acts .cmt,.acts .mat,.acts .del{grid-column:span 2!important}
+body:not(.admin) .acts .cmt,body:not(.admin) .acts .mat{grid-column:span 3!important}
+.tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none}
+#ft,#q{flex:none;width:100%}
+.filtros{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 12px}
+form{padding:14px}
+.stat strong{font-size:26px}
+}
+
+</style>
+<div class="tabs" role="group" aria-label="Filtro">
+<button data-f="todas" aria-pressed="true">Todas</button>
+<button data-f="aberta" aria-pressed="false">Abertas</button>
+<button data-f="feito" aria-pressed="false">Feitas</button>
+<button data-f="nao" aria-pressed="false">Não feitas</button>
+</div>
+<div class="filtros"><select id="ft" aria-label="Técnico"><option value="">Todos os técnicos</option><option>Jarlison</option><option>Gustavo</option><option>Robson</option></select>
+<input id="q" type="search" placeholder="Buscar demanda ou local" aria-label="Buscar"></div>
+<div id="view" role="dialog" aria-label="Foto"><img alt="Foto da demanda"><button type="button">Fechar</button></div>
+<input id="ph2" type="file" accept="image/*" multiple hidden>
+<div id="cm" class="modal" role="dialog" aria-label="Comentários"><form id="cmf">
+<h2>Comentários</h2><p id="cmt" class="note"></p>
+<ul class="clist" id="cml"></ul>
+<label>Novo comentário<textarea id="cmx" maxlength="1000" required placeholder="Ex.: falta conector, volto amanhã"></textarea></label>
+<button class="add" type="submit">Enviar comentário</button><button type="button" class="del fechar" style="display:block;width:auto;grid-column:1/-1">Fechar</button>
+</form></div>
+<div id="mm" class="modal" role="dialog" aria-label="Material usado"><form id="mmf">
+<h2>Material usado</h2><p id="mmt" class="note"></p>
+<label>Técnico<select id="mmtec"></select></label>
+<label>Material<select id="mmmat"></select></label>
+<label>Quantidade usada<input id="mmq" type="number" step="any" min="0" inputmode="decimal" required></label>
+<label>Observação<input id="mmo" maxlength="120"></label>
+<button class="add" type="submit">Registrar uso</button><button type="button" class="del fechar" style="display:block;width:auto;grid-column:1/-1">Cancelar</button>
+</form></div>
+<div id="agm" role="dialog" aria-label="Agendar demanda"><form id="agf">
+<h2>Agendar demanda</h2><p id="agt" class="note"></p>
+<label>Data e hora<input id="agd" type="datetime-local"></label>
+<label>Técnico<select id="agr"><option value="">Sem técnico</option><option>Jarlison</option><option>Gustavo</option><option>Robson</option><option>Jarlison e Gustavo</option></select></label>
+<button class="add" type="submit">Salvar</button><button type="button" id="agx" class="del" style="display:block;width:auto;grid-column:1/-1">Cancelar</button>
+</form></div>
+<ul id="list"><li class="empty" style="display:block">Carregando demandas…</li></ul>
+</div>
+<section id="estoque">
+<h2 class="sec">Estoque</h2>
+<p class="note">Entradas (compras) vão para o estoque principal. Cada entrega ao técnico sai do principal; devoluções voltam para ele. O material usado nas demandas sai do saldo do técnico.</p>
+<div class="tecs" id="tecs"></div>
+<form id="movf" class="adm">
+<h2>Movimentar estoque</h2>
+<label>Tipo<select id="mvk"><option value="entrada">Entrada no estoque principal (compra)</option><option value="entrega" selected>Entrega ao técnico</option><option value="devolucao">Devolução ao estoque principal</option><option value="ajuste">Ajuste (+ ou −)</option></select></label>
+<label id="mvtl">Técnico<select id="mvt"></select></label>
+<label class="full">Material<select id="mvm"></select></label>
+<label>Quantidade<input id="mvq" type="number" step="any" inputmode="decimal" required></label>
+<label>Observação<input id="mvo" maxlength="120"></label>
+<button class="add" type="submit">Salvar movimento</button>
+</form>
+<form id="matf" class="adm">
+<h2>Materiais cadastrados</h2>
+<div class="full" id="matlist"></div>
+<label>Novo material<input id="mn" maxlength="60" placeholder="Ex.: Fibra 12FO"></label>
+<label>Unidade<select id="mu"><option>un</option><option>m</option><option>kg</option><option>cx</option><option>rolo</option></select></label>
+<button class="add" type="submit">Adicionar material</button>
+</form>
+<h2 class="sec">Histórico de material</h2>
+<ul class="hist" id="hist"></ul>
+</section>
+<section id="equipe">
+<h2 class="sec">Equipe</h2>
+<p class="note">Admin: lança entregas, devoluções e ajustes de estoque, cadastra materiais, exclui demandas, fecha demandas sem evidência e define os papéis. Técnico: cria e agenda demandas, envia fotos e localização, comenta, registra material usado e marca Feito/Não feito (Feito exige foto e localização).</p>
+<div id="plist"></div>
+<form id="cadf" class="adm">
+<h2>➕ Cadastrar funcionário</h2>
+<p class="note full">Um cadastro só para o NovaCore: o funcionário entra no ponto e na infra com o WhatsApp e a mesma senha.</p>
+<label class="full">Nome completo<input id="cfn" required maxlength="80" autocomplete="off" placeholder="Ex.: Jarlison Silva"></label>
+<label style="grid-column:span 2">WhatsApp (login)<input id="cfw" type="tel" inputmode="tel" required autocomplete="off" placeholder="(85) 99999-9999"></label>
+<label style="grid-column:span 2">CPF<input id="cfc" inputmode="numeric" required autocomplete="off" placeholder="000.000.000-00"></label>
+<label class="full">Endereço (opcional)<input id="cfa" maxlength="160" autocomplete="off" placeholder="Rua, número, bairro, cidade"></label>
+<label style="grid-column:span 2">Função na infra<select id="cfpap"><option value="tecnico">Técnico</option><option value="admin">Admin</option><option value="">Sem acesso à infra</option></select></label>
+<label style="grid-column:span 2">Senha (mínimo 6)<input id="cfs" type="text" minlength="6" required autocomplete="new-password"></label>
+<p class="note full">No primeiro acesso ao ponto, o funcionário tira a foto e aceita os termos no celular dele.</p>
+<button class="add" type="submit" id="cfok">Cadastrar funcionário</button>
+</form>
+</section>
+</main>
+
+<script>
+{
+/* ====== CONFIGURE AQUI (Supabase → Project Settings → API) ====== */
+const SUPABASE_URL='https://bqslfwpglfkdbodirtci.supabase.co';
+const SUPABASE_KEY='sb_publishable_8JwlW-YdxBe6HSZ_MSLnqA_7Pbq3DSG';
+const emailDe=z=>String(z).replace(/\D/g,'')+'@ponto.novanetce.com.br';
+/* ================================================================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let items=new Map(),filtro='todas',nome='',upId=null;
+const pr={Alta:0,'Média':1,Baixa:2},label={aberta:'Aberta',feito:'Feito',nao:'Não feito'};
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const dBR=s=>s?s.split('-').reverse().slice(0,2).join('/'):'';
+const fmt=v=>{try{if(!v||isNaN(new Date(v)))return '';return new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+const fotosDe=d=>{const a=Array.isArray(d.fotos)?d.fotos.slice():[];if(d.foto_url&&!a.some(x=>x&&x.url===d.foto_url))a.unshift({url:d.foto_url});return a.filter(x=>x&&safeUrl(x.url))};
+const locaisDe=d=>{const a=Array.isArray(d.locais)?d.locais.slice():[];if(d.lat!=null&&d.lng!=null&&!a.length)a.push({lat:d.lat,lng:d.lng,precisao:d.loc_precisao,em:d.loc_em,por:d.loc_por_nome});return a.filter(x=>x&&isFinite(x.lat)&&isFinite(x.lng))};
+const msg=t=>$('#sync').textContent=t;
+const dLocal=v=>{if(!v)return '';const t=new Date(v);if(isNaN(t))return '';const z=n=>String(n).padStart(2,'0');return t.getFullYear()+'-'+z(t.getMonth()+1)+'-'+z(t.getDate())+'T'+z(t.getHours())+':'+z(t.getMinutes())};
+const dIso=v=>v?new Date(v).toISOString():null;
+const fmtAg=v=>{const t=new Date(v);if(isNaN(t))return '';return t.toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
+let agId=null,admin=false,coms=new Map(),movs=[],mats=new Map(),cmId=null,mmId=null;
+let perfis=new Map(),meuId=null;
+const BASE_TEC=['Jarlison','Gustavo','Robson'];
+const tecnicos=()=>[...new Set([...BASE_TEC,...[...perfis.values()].filter(p=>p.papel==='tecnico'&&p.nome).map(p=>p.nome.trim())])];
+const fmtQ=n=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const opts=(arr,sel)=>arr.map(([v,t])=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(t)}</option>`).join('');
+const matOpts=()=>[...mats.values()].sort((a,b)=>a.nome.localeCompare(b.nome)).map(m=>[m.id,m.nome+' ('+m.unidade+')']);
+
+function render(){
+  const all=[...items.values()];
+  $('#nAb').textContent=all.filter(d=>d.status==='aberta').length;
+  $('#nOk').textContent=all.filter(d=>d.status==='feito').length;
+  $('#nNo').textContent=all.filter(d=>d.status==='nao').length;
+  const q=$('#q').value.trim().toLowerCase(),hj=today(),ft=$('#ft').value;
+  const rows=all.filter(d=>(filtro==='todas'||d.status===filtro)&&(!ft||(d.resp||'').includes(ft))&&(!q||[d.titulo,d.local,d.resp].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>(a.status==='aberta'?0:1)-(b.status==='aberta'?0:1)||(pr[a.prioridade]??1)-(pr[b.prioridade]??1)||(a.agendado?new Date(a.agendado):Infinity)-(b.agendado?new Date(b.agendado):Infinity)||new Date(b.criado)-new Date(a.criado));
+  $('#list').innerHTML=rows.length?rows.map(d=>{const late=d.status==='aberta'&&d.prazo&&d.prazo<hj,fs=fotosDe(d),ls=locaisDe(d);return `<li class="${esc(d.status)}" data-id="${esc(d.id)}">
+    <div><h3>${esc(d.titulo)}</h3><div class="meta">
+      <span class="st">${esc(label[d.status]||'Aberta')}</span>
+      <span class="tag ${esc(d.prioridade)}">${esc(d.prioridade)}</span>
+      <span class="tag">${esc(d.tipo)}</span>
+      ${d.local?`<span>📍 ${esc(d.local)}</span>`:''}
+      ${d.resp?`<span>👷 ${esc(d.resp)}</span>`:''}
+      ${d.agendado?`<span class="tag agenda ${dLocal(d.agendado).slice(0,10)===hj&&d.status==='aberta'?'hoje':''}">🗓 ${dLocal(d.agendado).slice(0,10)===hj?'Hoje, '+esc(new Date(d.agendado).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})):esc(fmtAg(d.agendado))}</span>`:''}
+      ${d.prazo?`<span class="tag ${late?'late':''}">⏰ ${late?'Atrasada · ':''}${esc(dBR(d.prazo))}</span>`:''}
+    </div>
+    <div class="meta" style="margin-top:4px">${d.status!=='aberta'&&d.por_nome?`<span>${esc(label[d.status])} por <b>${esc(d.por_nome)}</b> em ${esc(fmt(d.atualizado))}</span>`:`<span>Criada${d.criado_por_nome?` por <b>${esc(d.criado_por_nome)}</b>`:''} em ${esc(fmt(d.criado))}</span>`}</div>
+    ${ls.length?`<details class="bloco"><summary>📍 Localizações (${ls.length})</summary><ul class="sub">${ls.slice().reverse().map(l=>`<li>${l.por?`<b>${esc(l.por)}</b> · `:''}${esc(fmt(l.em))}${l.precisao?` (±${Math.round(Number(l.precisao))} m)`:''} · <a href="https://www.google.com/maps?q=${Number(l.lat)},${Number(l.lng)}" target="_blank" rel="noopener">ver no mapa</a></li>`).join('')}</ul></details>`:''}
+    ${(()=>{const cs=coms.get(d.id)||[];return cs.length?`<details class="bloco"><summary>💬 Comentários (${cs.length})</summary><ul class="sub">${cs.slice(-3).map(c=>`<li><b>${esc(c.autor_nome||'alguém')}</b> <small>${esc(fmt(c.criado))}</small><br>${esc(c.texto)}</li>`).join('')}</ul></details>`:''})()}
+    ${(()=>{const ms=movs.filter(m=>m.demanda_id===d.id);return ms.length?`<details class="bloco"><summary>🧰 Material usado (${ms.length})</summary><ul class="sub">${ms.map(m=>{const t=mats.get(m.material_id)||{};return `<li><b>${esc(m.tecnico)}</b> · ${esc(fmtQ(-m.quantidade))} ${esc(t.unidade||'')} ${esc(t.nome||'?')} <small>${esc(fmt(m.criado))}</small></li>`}).join('')}</ul></details>`:''})()}
+    ${fs.length?`<details class="bloco" open><summary>📷 Fotos (${fs.length})</summary><div class="galeria">${fs.map(x=>`<a class="thumb" href="${esc(x.url)}" data-a="ver" title="${esc((x.por?x.por+' · ':'')+(x.em?fmt(x.em):''))}"><img src="${esc(x.url)}" alt="Foto da demanda" loading="lazy"></a>`).join('')}</div></details>`:''}</div>
+    <div class="acts">
+      <button class="ok ${d.status==='nao'?'off':''}" data-a="feito" aria-pressed="${d.status==='feito'}">✓ Feito</button>
+      <button class="no ${d.status==='feito'?'off':''}" data-a="nao" aria-pressed="${d.status==='nao'}">✕ Não feito</button>
+      <button class="agb" data-a="ag">🗓 Agendar</button>
+      <button class="loc" data-a="loc">📍 No local</button>
+      <button class="cam" data-a="foto" aria-label="Adicionar foto">📷<span class="tx"> Foto</span></button>
+      <button class="cmt" data-a="cmt">💬 Comentar</button>
+      <button class="mat" data-a="mat">🧰 Material</button>
+      <button class="del" data-a="del" aria-label="Excluir">🗑</button>
+    </div></li>`}).join(''):`<li class="empty" style="display:block">Nenhuma demanda aqui.</li>`;
+  renderEstoque();
+}
+function fillTecs(){
+  const t=tecnicos(),comb=[['','Sem técnico'],...t.map(x=>[x,x]),['Jarlison e Gustavo','Jarlison e Gustavo']];
+  [['#r',comb],['#agr',comb],['#ft',[['','Todos os técnicos'],...t.map(x=>[x,x])]]].forEach(([q,o])=>{const el=$(q),v=el.value;if(el.dataset.k===JSON.stringify(o))return;el.dataset.k=JSON.stringify(o);el.innerHTML=opts(o,v)});
+}
+function renderEquipe(){
+  const l=[...perfis.values()].sort((a,b)=>(a.papel===b.papel?0:a.papel==='admin'?-1:1)||(a.nome||a.email||'').localeCompare(b.nome||b.email||''));
+  $('#plist').innerHTML=l.map(p=>`<div class="prow"><div><b>${esc(p.nome||'(sem nome ainda)')}</b>${p.user_id===meuId?'<span class="papel">você</span>':''}</div><select data-papel="${esc(p.user_id)}" aria-label="Papel" ${p.user_id===meuId?'disabled':''}>${opts([['tecnico','Técnico'],['admin','Admin'],['','Sem acesso à infra']],p.papel||'')}</select></div>`).join('')||'<p class="note">Ninguém ainda.</p>';
+}
+function renderEstoque(){
+  const PR='Estoque principal',saldo={},princ={};tecnicos().forEach(t=>saldo[t]={});
+  mats.forEach((m,id)=>princ[id]=0);
+  movs.forEach(m=>{const q=Number(m.quantidade);
+    if(m.tecnico===PR){princ[m.material_id]=(princ[m.material_id]||0)+q;return}
+    if(m.tipo==='entrega'||m.tipo==='devolucao')princ[m.material_id]=(princ[m.material_id]||0)-q;
+    (saldo[m.tecnico]=saldo[m.tecnico]||{});saldo[m.tecnico][m.material_id]=(saldo[m.tecnico][m.material_id]||0)+q});
+  const prow=Object.entries(princ).sort((a,b)=>((mats.get(a[0])||{}).nome||'').localeCompare((mats.get(b[0])||{}).nome||'')).map(([id,q])=>{const m=mats.get(id)||{};return `<tr><td>${esc(m.nome||'?')}</td><td class="${q<0?'neg':''}">${esc(fmtQ(q))} ${esc(m.unidade||'')}</td></tr>`}).join('');
+  $('#tecs').innerHTML=Object.keys(saldo).map(t=>{const rows=Object.entries(saldo[t]).filter(([,q])=>Math.abs(q)>1e-9).map(([id,q])=>{const m=mats.get(id)||{};return `<tr><td>${esc(m.nome||'?')}</td><td class="${q<0?'neg':''}">${esc(fmtQ(q))} ${esc(m.unidade||'')}</td></tr>`}).join('');return `<div class="tec"><h3>👷 ${esc(t)}</h3>${rows?`<table>${rows}</table>`:'<p class="note">Sem material registrado.</p>'}</div>`}).join('');
+  $('#tecs').insertAdjacentHTML('afterbegin',`<div class="tec princ"><h3>🏬 Estoque principal</h3>${prow?`<table>${prow}</table>`:'<p class="note">Nenhum material cadastrado.</p>'}</div>`);
+  const tsel=$('#mvt').value,msel=$('#mvm').value;
+  const k=$('#mvk').value;$('#mvtl').hidden=k==='entrada';$('#mvt').innerHTML=opts((k==='ajuste'?[['Estoque principal','🏬 Estoque principal']]:[]).concat(tecnicos().map(t=>[t,t])),tsel);
+  fillTecs();renderEquipe();
+  $('#mvm').innerHTML=opts(matOpts(),msel);
+  $('#matlist').innerHTML=[...mats.values()].sort((a,b)=>a.nome.localeCompare(b.nome)).map(m=>`<div class="mrow"><span>${esc(m.nome)} <small class="note">(${esc(m.unidade)})</small></span><button type="button" data-delmat="${esc(m.id)}">Remover</button></div>`).join('')||'<p class="note">Nenhum material.</p>';
+  const tipos={entrada:'Entrada no principal',entrega:'Entrega',uso:'Uso',devolucao:'Devolução',ajuste:'Ajuste'};
+  $('#hist').innerHTML=movs.slice().sort((a,b)=>new Date(b.criado)-new Date(a.criado)).slice(0,60).map(m=>{const t=mats.get(m.material_id)||{},d=m.demanda_id&&items.get(m.demanda_id);return `<li class="${esc(m.tipo)}"><b>${esc(tipos[m.tipo]||m.tipo)}</b> · ${esc(m.tecnico)} · ${esc(fmtQ(Math.abs(m.quantidade)))} ${esc(t.unidade||'')} ${esc(t.nome||'?')}${d?` · <small>${esc(d.titulo)}</small>`:''}${m.obs?` · <small>${esc(m.obs)}</small>`:''}<br><small>${esc(fmt(m.criado))}${m.autor_nome?' · por '+esc(m.autor_nome):''}</small></li>`}).join('')||'<li class="empty" style="display:block">Nenhum movimento ainda.</li>';
+}
+async function reduz(f){
+  try{const b=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(b.width,b.height));
+    const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);
+    c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.82))}catch(e){return f}
+}
+async function enviaFoto(f){
+  if(!f)return null;msg('Enviando foto…');
+  const path=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+  const {error}=await sb.storage.from('fotos-infra').upload(path,await reduz(f),{contentType:'image/jpeg'});
+  if(error){msg('Não foi possível enviar a foto: '+error.message);return null}
+  msg('Foto enviada.');return sb.storage.from('fotos-infra').getPublicUrl(path).data.publicUrl;
+}
+async function enviaFotos(lista){
+  const fs=[...(lista||[])],out=[];
+  for(let i=0;i<fs.length;i++){ if(fs.length>1) msg('Enviando foto '+(i+1)+' de '+fs.length+'…');
+    const url=await enviaFoto(fs[i]); if(url) out.push({url,em:new Date().toISOString(),por:nome}); }
+  if(fs.length>1) msg(out.length+' de '+fs.length+' fotos enviadas.');
+  return out;
+}
+async function carregar(){
+  const {data,error}=await sb.from('infra_demandas').select('*').order('criado',{ascending:false}).limit(1000);
+  if(error){msg('Erro ao carregar: '+error.message);return}
+  items=new Map(data.map(d=>[d.id,d]));
+  const [c,m,v,pf]=await Promise.all([sb.from('infra_comentarios').select('*').order('criado').limit(5000),sb.from('infra_materiais').select('*'),sb.from('infra_movimentos').select('*').order('criado').limit(5000),sb.rpc('equipe_infra')]);
+  perfis=new Map((pf.data||[]).map(x=>[x.id,{...x,user_id:x.id,papel:x.papel_infra}]));
+  coms=new Map();(c.data||[]).forEach(x=>{if(!coms.has(x.demanda_id))coms.set(x.demanda_id,[]);coms.get(x.demanda_id).push(x)});
+  mats=new Map((m.data||[]).map(x=>[x.id,x]));movs=v.data||[];
+  render();msg('Sincronizado com a equipe em tempo real.');
+}
+function tempoReal(){
+  sb.channel('demandas').on('postgres_changes',{event:'*',schema:'public',table:'infra_demandas'},p=>{
+    if(p.eventType==='DELETE')items.delete(p.old.id);else items.set(p.new.id,p.new);render();
+  }).on('postgres_changes',{event:'*',schema:'public',table:'infra_comentarios'},p=>{
+    if(p.eventType==='DELETE'){coms.forEach((l,k)=>coms.set(k,l.filter(x=>x.id!==p.old.id)))}else{const l=coms.get(p.new.demanda_id)||[];if(!l.some(x=>x.id===p.new.id))l.push(p.new);coms.set(p.new.demanda_id,l)}
+    render();if(cmId)listaCom();
+  }).on('postgres_changes',{event:'*',schema:'public',table:'infra_materiais'},p=>{
+    if(p.eventType==='DELETE')mats.delete(p.old.id);else mats.set(p.new.id,p.new);render();
+  }).on('postgres_changes',{event:'*',schema:'public',table:'infra_movimentos'},p=>{
+    if(p.eventType==='DELETE')movs=movs.filter(x=>x.id!==p.old.id);else if(!movs.some(x=>x.id===p.new.id))movs.push(p.new);render();
+  }).subscribe();
+}
+async function upd(id,patch){
+  const old=items.get(id);items.set(id,{...old,...patch});render();
+  const {error}=await sb.from('infra_demandas').update(patch).eq('id',id);
+  if(error){items.set(id,old);render();msg('Não foi possível salvar: '+error.message)}
+}
+
+let novaLoc=null;
+$('#lgps').addEventListener('click',()=>{
+  const b=$('#lgps');
+  if(!navigator.geolocation){msg('Este aparelho não permite pegar a localização.');return}
+  b.disabled=true;b.textContent='📍 Buscando…';
+  navigator.geolocation.getCurrentPosition(async p=>{
+    novaLoc={lat:p.coords.latitude,lng:p.coords.longitude,precisao:p.coords.accuracy,em:new Date().toISOString(),por:nome};
+    let end='';
+    try{const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat='+novaLoc.lat+'&lon='+novaLoc.lng,{headers:{'Accept-Language':'pt-BR'}});const j=await r.json();
+      const a=j.address||{};end=[[a.road,a.house_number].filter(Boolean).join(', '),a.suburb||a.neighbourhood||a.village,a.city||a.town||a.municipality].filter(Boolean).join(' - ');}catch(e){}
+    $('#l').value=(end||(novaLoc.lat.toFixed(5)+', '+novaLoc.lng.toFixed(5))).slice(0,160);
+    b.disabled=false;b.textContent='📍 Localização marcada ✓';msg('Localização marcada. Ela fica salva na demanda.');
+  },err=>{
+    b.disabled=false;b.textContent='📍 Usar minha localização';
+    msg(err.code===1?'Permita o acesso à localização: Ajustes > Privacidade > Serviços de Localização > Safari Websites.':'Não foi possível pegar a localização. Tente de novo ao ar livre.');
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+});
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();const t=$('#t').value.trim();if(!t)return;
+  const btn=$('#f .add');btn.disabled=true;
+  const fotos=await enviaFotos($('#ph').files);
+  const row={locais:novaLoc?[novaLoc]:[],titulo:t,local:$('#l').value.trim(),tipo:$('#c').value,prioridade:$('#p').value,resp:$('#r').value||null,agendado:dIso($('#ag').value),prazo:$('#d').value||null,status:'aberta',fotos,criado_por_nome:nome};
+  const {data,error}=await sb.from('infra_demandas').insert(row).select().single();
+  btn.disabled=false;
+  if(error){msg('Não foi possível salvar: '+error.message);return}
+  items.set(data.id,data);render();
+  novaLoc=null;$('#lgps').textContent='📍 Usar minha localização';$('#t').value='';$('#l').value='';$('#d').value='';$('#ag').value='';$('#r').value='';$('#ph').value='';$('#t').focus();
+});
+$('#list').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a;
+  if(a==='ver'){e.preventDefault();$('#view img').src=b.getAttribute('href');$('#view').classList.add('on');$('#view button').focus();return}
+  const id=b.closest('li').dataset.id,d=items.get(id);if(!d)return;
+  if(a==='foto'){upId=id;$('#ph2').click();return}
+  if(a==='cmt'){cmId=id;$('#cmt').textContent=d.titulo;listaCom();$('#cm').classList.add('on');$('#cmx').focus();return}
+  if(a==='mat'){mmId=id;$('#mmt').textContent=d.titulo;const pref=tecnicos().includes(d.resp)?d.resp:(tecnicos().includes(nome)?nome:tecnicos()[0]);$('#mmtec').innerHTML=opts(tecnicos().map(t=>[t,t]),pref);$('#mmmat').innerHTML=opts(matOpts(),$('#mmmat').value);$('#mmq').value='';$('#mmo').value='';$('#mm').classList.add('on');return}
+  if(a==='feito'&&d.status!=='feito'&&!admin&&(!fotosDe(d).length||!locaisDe(d).length)){msg('Para marcar como Feito: envie pelo menos 1 foto (📷) e toque em 📍 No local.');alert2(b);return}
+  if(a==='ag'){agId=id;$('#agt').textContent=d.titulo;$('#agd').value=dLocal(d.agendado);$('#agr').value=d.resp&&[...$('#agr').options].some(o=>o.value===d.resp)?d.resp:'';$('#agm').classList.add('on');$('#agd').focus();return}
+  if(a==='loc'){
+    if(!navigator.geolocation){msg('Este aparelho não permite pegar a localização.');return}
+    b.disabled=true;b.textContent='📍 Buscando…';
+    navigator.geolocation.getCurrentPosition(p=>{
+      b.disabled=false;b.textContent='📍 No local';
+      const cur=items.get(id)||d;upd(id,{locais:[...locaisDe(cur),{lat:p.coords.latitude,lng:p.coords.longitude,precisao:p.coords.accuracy,em:new Date().toISOString(),por:nome}]});
+      msg('Localização salva.');
+    },err=>{
+      b.disabled=false;b.textContent='📍 No local';
+      msg(err.code===1?'Permita o acesso à localização: Ajustes > Privacidade > Serviços de Localização > Safari Websites.':'Não foi possível pegar a localização. Tente de novo ao ar livre.');
+    },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+    return;
+  }
+  if(a==='del'){
+    if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Excluir?';b.style.width='auto';b.style.padding='0 6px';b.style.gridColumn='span 2';return}
+    items.delete(id);render();const {error}=await sb.from('infra_demandas').delete().eq('id',id);
+    if(error){items.set(id,d);render();msg('Não foi possível excluir: '+error.message)}else{const {count}=await sb.from('infra_demandas').select('id',{count:'exact',head:true}).eq('id',id);if(count){items.set(id,d);render();msg('Só o administrador pode excluir demandas.')}}return;
+  }
+  const st=d.status===a?'aberta':a;
+  upd(id,{status:st,por_nome:st==='aberta'?null:nome,atualizado:new Date().toISOString()});
+});
+$('#ph2').addEventListener('change',async()=>{
+  const fs=[...$('#ph2').files],id=upId;$('#ph2').value='';if(!fs.length||!items.get(id))return;
+  const novas=await enviaFotos(fs);if(novas.length){const cur=items.get(id);upd(id,{fotos:[...fotosDe(cur),...novas]})}
+});
+$('#view').addEventListener('click',e=>{if(e.target.tagName!=='IMG')$('#view').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#view').classList.remove('on');fechaAg();document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'));cmId=null;mmId=null}});
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  filtro=b.dataset.f;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();
+}));
+$('#q').addEventListener('input',render);
+$('#ft').addEventListener('change',render);
+const fechaAg=()=>{$('#agm').classList.remove('on');agId=null};
+$('#agx').addEventListener('click',fechaAg);
+$('#agm').addEventListener('click',e=>{if(e.target.id==='agm')fechaAg()});
+$('#agf').addEventListener('submit',e=>{e.preventDefault();if(!agId)return;upd(agId,{agendado:dIso($('#agd').value),resp:$('#agr').value||null,atualizado:new Date().toISOString()});msg('Agendamento salvo.');fechaAg()});
+
+function alert2(b){const li=b.closest('li');li.style.outline='3px solid var(--no)';setTimeout(()=>li.style.outline='',1500);$('#sync').scrollIntoView({behavior:'smooth',block:'center'})}
+function listaCom(){const cs=coms.get(cmId)||[];$('#cml').innerHTML=cs.map(c=>`<li><b>${esc(c.autor_nome||'alguém')}</b> <small>${esc(fmt(c.criado))}</small><br>${esc(c.texto)}</li>`).join('')||'<li class="note">Nenhum comentário ainda.</li>';const l=$('#cml');l.scrollTop=l.scrollHeight}
+document.querySelectorAll('.modal').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m||e.target.classList.contains('fechar')){m.classList.remove('on');cmId=null;mmId=null}})});
+$('#cmf').addEventListener('submit',async e=>{e.preventDefault();const t=$('#cmx').value.trim();if(!t||!cmId)return;const btn=$('#cmf .add');btn.disabled=true;
+  const {data,error}=await sb.from('infra_comentarios').insert({demanda_id:cmId,texto:t,autor_nome:nome}).select().single();btn.disabled=false;
+  if(error){msg('Não foi possível comentar: '+error.message);return}
+  const l=coms.get(cmId)||[];if(!l.some(x=>x.id===data.id))l.push(data);coms.set(cmId,l);$('#cmx').value='';listaCom();render()});
+$('#mmf').addEventListener('submit',async e=>{e.preventDefault();const q=Number($('#mmq').value);if(!mmId||!(q>0)||!$('#mmmat').value)return;const btn=$('#mmf .add');btn.disabled=true;
+  const {data,error}=await sb.from('infra_movimentos').insert({tecnico:$('#mmtec').value,material_id:$('#mmmat').value,quantidade:-q,tipo:'uso',demanda_id:mmId,obs:$('#mmo').value.trim()||null,autor_nome:nome}).select().single();btn.disabled=false;
+  if(error){msg('Não foi possível registrar: '+error.message);return}
+  if(!movs.some(x=>x.id===data.id))movs.push(data);$('#mm').classList.remove('on');mmId=null;msg('Material registrado.');render()});
+$('#mvk').addEventListener('change',renderEstoque);
+$('#movf').addEventListener('submit',async e=>{e.preventDefault();let q=Number($('#mvq').value);const k=$('#mvk').value;if(!q||!$('#mvm').value)return;
+  if(k==='entrega'||k==='entrada')q=Math.abs(q);if(k==='devolucao')q=-Math.abs(q);
+  const {data,error}=await sb.from('infra_movimentos').insert({tecnico:k==='entrada'?'Estoque principal':$('#mvt').value,material_id:$('#mvm').value,quantidade:q,tipo:k,obs:$('#mvo').value.trim()||null,autor_nome:nome}).select().single();
+  if(error){msg('Não foi possível salvar: '+error.message);return}
+  if(!movs.some(x=>x.id===data.id))movs.push(data);$('#mvq').value='';$('#mvo').value='';render()});
+$('#matf').addEventListener('submit',async e=>{e.preventDefault();const n=$('#mn').value.trim();if(!n)return;
+  const {data,error}=await sb.from('infra_materiais').insert({nome:n,unidade:$('#mu').value}).select().single();
+  if(error){msg(error.message.includes('duplicate')?'Esse material já existe.':'Não foi possível adicionar: '+error.message);return}
+  mats.set(data.id,data);$('#mn').value='';render()});
+$('#matlist').addEventListener('click',async e=>{const b=e.target.closest('[data-delmat]');if(!b)return;
+  if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar?';return}
+  const id=b.dataset.delmat;const {error}=await sb.from('infra_materiais').delete().eq('id',id);
+  if(error){msg('Não dá para remover: esse material já tem movimentos registrados.');b.dataset.c='';b.textContent='Remover';return}
+  mats.delete(id);render()});
+document.querySelectorAll('.navv button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.navv button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.body.dataset.v=b.dataset.v;window.scrollTo({top:0})}));
+$('#plist').addEventListener('change',async e=>{const el=e.target.closest('[data-papel]');if(!el)return;const id=el.dataset.papel,old=perfis.get(id);
+  const {error}=await sb.rpc('definir_papel_infra',{p_id:id,p_papel:el.value||null});
+  if(error){msg(error.message.includes('pelo menos um')?'O sistema precisa ter pelo menos um administrador.':'Não foi possível mudar: '+error.message);el.value=old.papel;return}
+  perfis.set(id,{...old,papel:el.value||null,papel_infra:el.value||null});msg('Papel atualizado.');render()});
+
+/* Cadastro de funcionário (admin) */
+const FN_CAD=SUPABASE_URL+'/functions/v1/core-cadastro';
+$('#cadf').addEventListener('submit',async e=>{e.preventDefault();const btn=$('#cfok');
+  const nomeF=$('#cfn').value.trim(),senha=$('#cfs').value,cpf=$('#cfc').value.replace(/\D/g,''),zap=$('#cfw').value.replace(/\D/g,'');
+  if(senha.length<6){msg('A senha precisa ter pelo menos 6 caracteres.');return}
+  if(cpf.length!==11){msg('CPF precisa ter 11 números.');return}
+  if(zap.length<10||zap.length>13){msg('WhatsApp inválido. Coloque com DDD.');return}
+  const {data:{session}}=await sb.auth.getSession();if(!session){msg('Sua sessão expirou. Entre de novo.');return}
+  btn.disabled=true;btn.textContent='Cadastrando…';
+  try{const r=await fetch(FN_CAD,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({nome:nomeF,cpf,whatsapp:zap,endereco:$('#cfa').value.trim(),senha,papel_infra:$('#cfpap').value||null})});
+    let j={};try{j=await r.json()}catch(x){}
+    if(!r.ok||j.erro)throw new Error(j.erro||'Erro '+r.status);
+    msg(nomeF.split(' ')[0]+' cadastrado no NovaCore.');$('#cadf').reset();
+    const {data}=await sb.rpc('equipe_infra');if(data){perfis=new Map(data.map(x=>[x.id,{...x,user_id:x.id,papel:x.papel_infra}]));render()}
+  }catch(x){msg('Não foi possível cadastrar: '+x.message)}
+  btn.disabled=false;btn.textContent='Cadastrar funcionário';
+});
+
+/* Login */
+async function entrou(user){
+  const {data:eu}=await sb.rpc('meu_perfil_infra');const p=eu&&eu[0];
+  if(!p||!p.papel_infra){$('#lerr').textContent=p?'Você ainda não tem acesso à infra. Peça ao administrador.':'Cadastro não encontrado. Peça ao administrador.';await sb.auth.signOut();return}
+  nome=(p.nome||'').trim().split(/\s+/)[0]||'';
+  $('#login').style.display='none';
+  meuId=user.id;admin=p.papel_infra==='admin';
+  document.body.classList.toggle('admin',admin);
+  carregar();tempoReal();
+}
+$('#lf').addEventListener('submit',async e=>{
+  e.preventDefault();$('#lerr').textContent='';
+  if($('#lf').dataset.step==='nome'){
+    const n=$('#ln').value.trim();if(!n)return;
+    const {data,error}=await sb.auth.updateUser({data:{nome:n}});
+    if(error){$('#lerr').textContent=error.message;return}
+    $('#lf').dataset.step='';entrou(data.user);return;
+  }
+  const {data,error}=await sb.auth.signInWithPassword({email:emailDe($('#le').value),password:$('#lp').value});
+  if(error){const m=(error.message||'').toLowerCase();$('#lerr').textContent=m.includes('confirm')?'Este e-mail ainda não foi confirmado no Supabase.':m.includes('invalid')?'WhatsApp ou senha incorretos.':'Erro: '+error.message;return}
+  entrou(data.user);
+});
+$('#sair').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
+(async()=>{const {data}=await sb.auth.getSession();if(data.session)entrou(data.session.user)})();
+}
+</script>
+</body>
+</html>
