@@ -1,0 +1,13 @@
+# Servidor RADIUS do NovaCore (o "atendente" que o NE8000 consulta)
+# Como usar: copie .env.exemplo para .env, preencha, e rode:  docker compose up -d
+services:
+  radius:
+    image: freeradius/freeradius-server:3.2.7
+    restart: always
+    network_mode: host          # escuta nas portas 1812/1813 UDP da máquina
+    env_file: .env
+    volumes:
+      - ./raddb/clients.conf:/etc/raddb/clients.conf:ro
+      - ./raddb/mods-enabled/sql:/etc/raddb/mods-enabled/sql:ro
+      - ./raddb/sites-enabled/default:/etc/raddb/sites-enabled/default:ro
+    command: ["-f", "-l", "stdout"]

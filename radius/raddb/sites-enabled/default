@@ -1,0 +1,61 @@
+# Regras do porteiro: só entra quem tem contrato ATIVO no NovaCore, com o login,
+# a senha e o MAC do roteador batendo. A velocidade vem do plano.
+server default {
+listen {
+	type = auth
+	ipaddr = *
+	port = 1812
+}
+listen {
+	type = acct
+	ipaddr = *
+	port = 1813
+}
+authorize {
+	preprocess
+	update control {
+		&Tmp-String-0 := "%{sql:SELECT public.core_radius_autoriza('%{User-Name}','%{%{Calling-Station-Id}:-}')}"
+	}
+	if (&control:Tmp-String-0 =~ /^([^|]+)\|([0-9]+)\|([0-9]+)$/) {
+		update control {
+			&Cleartext-Password := "%{1}"
+		}
+		update reply {
+			&Huawei-Output-Average-Rate := "%{2}"
+			&Huawei-Input-Average-Rate := "%{3}"
+		}
+	}
+	else {
+		update reply {
+			&Reply-Message := "Contrato inativo, login ou MAC nao conferem"
+		}
+		reject
+	}
+	chap
+	mschap
+	pap
+}
+authenticate {
+	Auth-Type PAP {
+		pap
+	}
+	Auth-Type CHAP {
+		chap
+	}
+	Auth-Type MS-CHAP {
+		mschap
+	}
+}
+preacct {
+	preprocess
+	acct_unique
+}
+accounting {
+	ok
+}
+post-auth {
+	Post-Auth-Type REJECT {
+		attr_filter.access_reject
+	}
+}
+}

@@ -1,0 +1,23 @@
+# Só a conexão com o banco do NovaCore. As regras ficam na função core_radius_autoriza.
+sql {
+	dialect = "postgresql"
+	driver = "rlm_sql_postgresql"
+	server = $ENV{DB_HOST}
+	port = $ENV{DB_PORTA}
+	login = $ENV{DB_USUARIO}
+	password = $ENV{DB_SENHA}
+	radius_db = "postgres"
+	postgresql {
+		send_application_name = yes
+	}
+	read_clients = no
+	pool {
+		start = 2
+		min = 2
+		max = 10
+		spare = 3
+		lifetime = 0
+		idle_timeout = 60
+	}
+	$INCLUDE ${modconfdir}/${.:name}/main/${dialect}/queries.conf
+}
