@@ -244,7 +244,7 @@ form{padding:14px}
 </section>
 <section id="clientes">
 <h2 class="sec">Clientes</h2>
-<p class="note">Só o administrador vê e cadastra clientes. Cada contrato fica preso ao MAC do roteador do cliente.</p>
+<p class="note">Só o administrador vê e cadastra clientes. Cada contrato fica preso ao MAC do roteador do cliente. A senha da internet padrão é 2645.</p>
 <form id="clf" autocomplete="off">
 <h2 id="clh">➕ Cadastrar cliente</h2>
 <p class="ctit">Dados da pessoa</p>
@@ -272,7 +272,7 @@ form{padding:14px}
 <label>Dia do vencimento<select id="k_venc"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>25</option><option>30</option></select></label>
 <label>Situação<select id="k_st"><option value="ativo">Ativo</option><option value="suspenso">Suspenso</option><option value="cancelado">Cancelado</option></select></label>
 <label class="s2">Login da internet (PPPoE)<input id="k_login" required maxlength="60" placeholder="bz-maria.silva"></label>
-<label class="s2">Senha da internet<div class="inl"><input id="k_senha" required minlength="6" maxlength="30"><button type="button" id="k_nova">🎲 Nova</button></div></label>
+<label class="s2">Senha da internet<div class="inl"><input id="k_senha" required minlength="4" maxlength="30" value="2645"></div></label>
 <label class="s2">MAC do roteador<input id="k_mac" required placeholder="AA:BB:CC:DD:EE:FF" maxlength="17"></label>
 <label class="s2">Observação<input id="k_obs" maxlength="200"></label>
 <p class="note full" id="clmsg"></p>
@@ -574,7 +574,7 @@ const fTel=v=>{const d=soDig(v);return d.length===11?d.replace(/(\d{2})(\d{5})(\
 const cpfOk=v=>{const d=soDig(v);if(d.length!==11||/^(\d)\1+$/.test(d))return false;for(const n of[9,10]){let s=0;for(let i=0;i<n;i++)s+=d[i]*(n+1-i);if(((s*10)%11)%10!=d[n])return false}return true};
 const fMac=v=>{const h=String(v||'').toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,12);return h.match(/.{1,2}/g)?.join(':')||''};
 const semAc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const senhaNova=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';const a=new Uint32Array(8);crypto.getRandomValues(a);return [...a].map(x=>c[x%c.length]).join('')};
+const SENHA_PADRAO='2645';const senhaNova=()=>SENHA_PADRAO;
 const clMsg=(t,e)=>{const el=$('#clmsg');el.textContent=t;el.classList.toggle('err',!!e)};
 const K=id=>$('#k_'+id);
 function sugereLogin(){if(clEdit||K('login').dataset.mexeu)return;const n=semAc(K('nome').value).split(/\s+/).filter(Boolean),b=semAc(K('bai').value).replace(/[^a-z0-9 ]/g,'').split(/\s+/).filter(Boolean);
@@ -584,7 +584,6 @@ K('login').addEventListener('input',()=>K('login').dataset.mexeu='1');
 K('cpf').addEventListener('blur',()=>{K('cpf').value=fCPF(K('cpf').value)});
 ['zap','tel2'].forEach(k=>K(k).addEventListener('blur',()=>{K(k).value=fTel(K(k).value)}));
 K('mac').addEventListener('input',()=>{K('mac').value=fMac(K('mac').value)});
-K('nova').addEventListener('click',()=>{K('senha').value=senhaNova()});
 K('cep').addEventListener('blur',async()=>{const c=soDig(K('cep').value);if(c.length!==8)return;K('cep').value=c.replace(/(\d{5})(\d{3})/,'$1-$2');
   try{const j=await (await fetch('https://viacep.com.br/ws/'+c+'/json/')).json();if(j.erro)return;if(j.logradouro&&!K('rua').value)K('rua').value=j.logradouro;if(j.bairro&&!K('bai').value)K('bai').value=j.bairro;if(j.localidade)K('cid').value=j.localidade.toUpperCase();if(j.uf)K('uf').value=j.uf}catch(e){}});
 K('gps').addEventListener('click',()=>{if(!navigator.geolocation){clMsg('Este aparelho não permite pegar a localização.',1);return}
