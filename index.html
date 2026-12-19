@@ -64,7 +64,7 @@ header h1 b{color:var(--cyan)}
 <div class="stat"><strong id="nOk">0</strong><span>Feitas</span></div>
 <div class="stat"><strong id="nNo">0</strong><span>Não feitas</span></div>
 </div>
-<div class="navv" role="group" aria-label="Seção"><button type="button" data-v="demandas" aria-pressed="true">📋 Demandas</button><button type="button" data-v="estoque" aria-pressed="false">📦 Estoque</button><button type="button" data-v="equipe" class="soadm" aria-pressed="false">👥 Equipe</button><a href="ponto/" class="ponto-link">⏱ Ponto</a></div>
+<div class="navv" role="group" aria-label="Seção"><button type="button" data-v="demandas" aria-pressed="true">📋 Demandas</button><button type="button" data-v="estoque" aria-pressed="false">📦 Estoque</button><button type="button" data-v="clientes" class="soadm" aria-pressed="false">🏠 Clientes</button><button type="button" data-v="equipe" class="soadm" aria-pressed="false">👥 Equipe</button><a href="ponto/" class="ponto-link">⏱ Ponto</a></div>
 </div></header>
 
 <style>
@@ -130,7 +130,15 @@ li.feito h3{text-decoration:line-through;color:var(--mute)}
 .clist li{display:block;padding:10px;border-left:3px solid var(--cyan);border-radius:10px}
 .clist small,.sub small{color:var(--mute)}
 .navv{display:flex;gap:8px;margin-top:14px}.navv button{white-space:nowrap;flex:1 1 0;padding:0 8px!important;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(22,217,240,.4);padding:0 16px}.navv button[aria-pressed=true]{background:var(--cyan);color:#04123a}
-#estoque,#equipe{display:none}body[data-v=estoque] #estoque,body[data-v=equipe] #equipe{display:block}body[data-v=estoque] #demandas,body[data-v=equipe] #demandas{display:none}
+#estoque,#equipe,#clientes{display:none}body[data-v=estoque] #estoque,body[data-v=equipe] #equipe,body[data-v=clientes] #clientes{display:block}body[data-v=estoque] #demandas,body[data-v=equipe] #demandas,body[data-v=clientes] #demandas{display:none}
+.ctit{grid-column:1/-1;font:600 15px Sora,Inter,sans-serif;color:var(--cyan);margin:8px 0 0;border-top:1px solid var(--line);padding-top:10px}
+.s2{grid-column:span 2}@media(max-width:640px){.s2{grid-column:1/-1}}
+.crow{display:block;padding:12px 14px;border-left-width:6px}.crow.ativo{border-left-color:var(--ok)}.crow.suspenso{border-left-color:var(--no)}.crow.cancelado{border-left-color:var(--mute);opacity:.7}
+.crow .acts{justify-content:start;margin-top:8px;display:flex!important}.crow .acts button{background:transparent;color:var(--ink);border:1px solid var(--line);padding:0 12px;min-height:38px}
+.inl{display:flex;gap:6px}.inl input{flex:1}.inl button{background:transparent;color:var(--cyan);border:1px solid var(--line);padding:0 10px;white-space:nowrap}
+.err{color:var(--no)}
+#clq{grid-column:1/-1;width:100%;flex:1 1 100%}
+@media(max-width:560px){.navv{flex-wrap:wrap}.navv button,.navv .ponto-link{flex:1 1 30%!important}}
 .navv .ponto-link{white-space:nowrap;flex:1 1 0;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600;border-radius:12px;padding:0 8px;min-height:44px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(22,217,240,.4)}.navv{gap:6px!important}.navv button,.navv .ponto-link{font-size:13.5px!important;padding:0 6px!important;min-width:0;flex:1 1 auto!important}.navv .soadm{display:none}body.admin .navv .soadm{display:block}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}.prow small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .papel{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;background:var(--cyan);color:#04123a;margin-left:6px}
@@ -233,6 +241,46 @@ form{padding:14px}
 </form>
 <h2 class="sec">Histórico de material</h2>
 <ul class="hist" id="hist"></ul>
+</section>
+<section id="clientes">
+<h2 class="sec">Clientes</h2>
+<p class="note">Só o administrador vê e cadastra clientes. Cada contrato fica preso ao MAC do roteador do cliente.</p>
+<form id="clf" autocomplete="off">
+<h2 id="clh">➕ Cadastrar cliente</h2>
+<p class="ctit">Dados da pessoa</p>
+<label class="full">Nome completo<input id="k_nome" required maxlength="120" placeholder="Ex.: Maria da Silva Souza"></label>
+<label class="s2">CPF<input id="k_cpf" inputmode="numeric" required placeholder="000.000.000-00"></label>
+<label>Data de nascimento<input id="k_nasc" type="date"></label>
+<label>RG<input id="k_rg" maxlength="20" inputmode="numeric"></label>
+<label>Órgão do RG<input id="k_rgo" maxlength="15" placeholder="SSP/CE"></label>
+<label>WhatsApp<input id="k_zap" type="tel" inputmode="tel" required placeholder="(85) 99999-9999"></label>
+<label>Outro telefone<input id="k_tel2" type="tel" inputmode="tel" placeholder="(85) 99999-9999"></label>
+<label>E-mail<input id="k_mail" type="email" maxlength="120"></label>
+<p class="ctit">Endereço</p>
+<label>CEP<input id="k_cep" inputmode="numeric" maxlength="9" value="62850-000"></label>
+<label class="s2">Rua<input id="k_rua" required maxlength="160"></label>
+<label>Número<input id="k_num" maxlength="10" placeholder="S/N"></label>
+<label class="s2">Bairro / localidade<input id="k_bai" required maxlength="80" placeholder="Ex.: Buritizal"></label>
+<label>Cidade<input id="k_cid" value="CASCAVEL" maxlength="60"></label>
+<label>UF<input id="k_uf" value="CE" maxlength="2"></label>
+<label class="s2">Complemento<input id="k_comp" maxlength="80"></label>
+<label class="s2">Ponto de referência<input id="k_ref" maxlength="120"></label>
+<label class="full">Localização no mapa<div class="inl"><input id="k_ll" placeholder="-4.1311, -38.2470" readonly><button type="button" id="k_gps">📍 Pegar agora</button></div></label>
+<p class="ctit">Contrato de internet</p>
+<label>Plano<input id="k_plano" list="k_planos" required placeholder="Ex.: 300 MB"><datalist id="k_planos"><option>100 MB</option><option>300 MB</option><option>400 MB</option><option>600 MB</option></datalist></label>
+<label>Valor (R$)<input id="k_valor" type="number" step="0.01" min="0" inputmode="decimal" placeholder="79,90"></label>
+<label>Dia do vencimento<select id="k_venc"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>25</option><option>30</option></select></label>
+<label>Situação<select id="k_st"><option value="ativo">Ativo</option><option value="suspenso">Suspenso</option><option value="cancelado">Cancelado</option></select></label>
+<label class="s2">Login da internet (PPPoE)<input id="k_login" required maxlength="60" placeholder="bz-maria.silva"></label>
+<label class="s2">Senha da internet<div class="inl"><input id="k_senha" required minlength="6" maxlength="30"><button type="button" id="k_nova">🎲 Nova</button></div></label>
+<label class="s2">MAC do roteador<input id="k_mac" required placeholder="AA:BB:CC:DD:EE:FF" maxlength="17"></label>
+<label class="s2">Observação<input id="k_obs" maxlength="200"></label>
+<p class="note full" id="clmsg"></p>
+<button class="add" type="submit" id="clok">Cadastrar cliente</button>
+<button type="button" id="clx" class="del" style="display:block;width:auto;grid-column:1/-1" hidden>Cancelar edição</button>
+</form>
+<div class="filtros"><input id="clq" type="search" placeholder="Buscar por nome, CPF, login, MAC ou bairro" aria-label="Buscar cliente"></div>
+<ul class="hist" id="cll"></ul>
 </section>
 <section id="equipe">
 <h2 class="sec">Equipe</h2>
@@ -517,6 +565,76 @@ $('#cadf').addEventListener('submit',async e=>{e.preventDefault();const btn=$('#
   btn.disabled=false;btn.textContent='Cadastrar funcionário';
 });
 
+
+/* ====== Clientes (admin) ====== */
+let clientes=new Map(),contratos=new Map(),clEdit=null;
+const soDig=v=>String(v||'').replace(/\D/g,'');
+const fCPF=v=>{const d=soDig(v);return d.length===11?d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'):d};
+const fTel=v=>{const d=soDig(v);return d.length===11?d.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3'):d.length===10?d.replace(/(\d{2})(\d{4})(\d{4})/,'($1) $2-$3'):d};
+const cpfOk=v=>{const d=soDig(v);if(d.length!==11||/^(\d)\1+$/.test(d))return false;for(const n of[9,10]){let s=0;for(let i=0;i<n;i++)s+=d[i]*(n+1-i);if(((s*10)%11)%10!=d[n])return false}return true};
+const fMac=v=>{const h=String(v||'').toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,12);return h.match(/.{1,2}/g)?.join(':')||''};
+const semAc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const senhaNova=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';const a=new Uint32Array(8);crypto.getRandomValues(a);return [...a].map(x=>c[x%c.length]).join('')};
+const clMsg=(t,e)=>{const el=$('#clmsg');el.textContent=t;el.classList.toggle('err',!!e)};
+const K=id=>$('#k_'+id);
+function sugereLogin(){if(clEdit||K('login').dataset.mexeu)return;const n=semAc(K('nome').value).split(/\s+/).filter(Boolean),b=semAc(K('bai').value).replace(/[^a-z0-9 ]/g,'').split(/\s+/).filter(Boolean);
+  if(!n.length)return;const pre=b.length?(b.length>1?b.map(x=>x[0]).join(''):b[0].slice(0,4)):'';K('login').value=[pre,[n[0],n.length>1?n[n.length-1]:''].filter(Boolean).join('.')].filter(Boolean).join('-')}
+K('nome').addEventListener('input',sugereLogin);K('bai').addEventListener('input',sugereLogin);
+K('login').addEventListener('input',()=>K('login').dataset.mexeu='1');
+K('cpf').addEventListener('blur',()=>{K('cpf').value=fCPF(K('cpf').value)});
+['zap','tel2'].forEach(k=>K(k).addEventListener('blur',()=>{K(k).value=fTel(K(k).value)}));
+K('mac').addEventListener('input',()=>{K('mac').value=fMac(K('mac').value)});
+K('nova').addEventListener('click',()=>{K('senha').value=senhaNova()});
+K('cep').addEventListener('blur',async()=>{const c=soDig(K('cep').value);if(c.length!==8)return;K('cep').value=c.replace(/(\d{5})(\d{3})/,'$1-$2');
+  try{const j=await (await fetch('https://viacep.com.br/ws/'+c+'/json/')).json();if(j.erro)return;if(j.logradouro&&!K('rua').value)K('rua').value=j.logradouro;if(j.bairro&&!K('bai').value)K('bai').value=j.bairro;if(j.localidade)K('cid').value=j.localidade.toUpperCase();if(j.uf)K('uf').value=j.uf}catch(e){}});
+K('gps').addEventListener('click',()=>{if(!navigator.geolocation){clMsg('Este aparelho não permite pegar a localização.',1);return}
+  K('gps').disabled=true;navigator.geolocation.getCurrentPosition(p=>{K('gps').disabled=false;K('ll').value=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6)},()=>{K('gps').disabled=false;clMsg('Não foi possível pegar a localização.',1)},{enableHighAccuracy:true,timeout:20000})});
+function limpaCl(){$('#clf').reset();clEdit=null;delete K('login').dataset.mexeu;K('senha').value=senhaNova();$('#clh').textContent='➕ Cadastrar cliente';$('#clok').textContent='Cadastrar cliente';$('#clx').hidden=true}
+$('#clx').addEventListener('click',()=>{limpaCl();clMsg('')});
+async function carregaClientes(){
+  const [a,b]=await Promise.all([sb.from('core_clientes').select('*').order('nome').limit(5000),sb.from('core_contratos').select('*').limit(5000)]);
+  if(a.error){clMsg('Erro ao carregar clientes: '+a.error.message,1);return}
+  clientes=new Map(a.data.map(x=>[x.id,x]));contratos=new Map((b.data||[]).map(x=>[x.id,x]));renderClientes();
+}
+function renderClientes(){
+  const q=semAc($('#clq').value.trim()),qd=soDig($('#clq').value);
+  const cs=[...contratos.values()];
+  const rows=[...clientes.values()].map(c=>({c,k:cs.filter(x=>x.cliente_id===c.id)})).filter(({c,k})=>!q||semAc([c.nome,c.bairro,c.logradouro,...k.map(x=>x.pppoe_login+' '+(x.mac||''))].join(' ')).includes(q)||(qd.length>=3&&(c.cpf.includes(qd)||soDig(c.whatsapp).includes(qd))));
+  $('#cll').innerHTML=rows.length?rows.slice(0,200).map(({c,k})=>{const st=(k[0]||{}).status||'ativo';return `<li class="crow ${esc(st)}" data-cl="${esc(c.id)}"><b>${esc(c.nome)}</b> · <small>CPF ${esc(fCPF(c.cpf))}</small><br><small>📍 ${esc([c.logradouro,c.numero,c.bairro].filter(Boolean).join(', '))}${c.whatsapp?' · 📱 '+esc(fTel(c.whatsapp)):''}</small>
+    ${k.map(x=>`<br><small>🌐 ${esc(x.plano)} · vence dia ${esc(x.vencimento)} · <b>${esc(x.status)}</b> · login ${esc(x.pppoe_login)} · MAC ${esc(x.mac||'—')}</small>`).join('')}
+    <div class="acts"><button type="button" data-ed="${esc(c.id)}">✏️ Editar</button></div></li>`}).join(''):`<li class="empty" style="display:block">${clientes.size?'Nenhum cliente encontrado.':'Nenhum cliente cadastrado ainda.'}</li>`;
+}
+$('#clq').addEventListener('input',renderClientes);
+$('#cll').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!b)return;const c=clientes.get(b.dataset.ed);if(!c)return;const k=[...contratos.values()].find(x=>x.cliente_id===c.id)||{};
+  clEdit={cli:c.id,con:k.id||null};
+  const set={nome:c.nome,cpf:fCPF(c.cpf),nasc:c.nascimento||'',rg:c.rg||'',rgo:c.rg_orgao||'',zap:fTel(c.whatsapp),tel2:fTel(c.telefone2),mail:c.email||'',cep:c.cep||'',rua:c.logradouro||'',num:c.numero||'',bai:c.bairro||'',cid:c.cidade||'',uf:c.uf||'',comp:c.complemento||'',ref:c.ponto_referencia||'',ll:c.lat!=null?c.lat+', '+c.lng:'',obs:c.obs||'',plano:k.plano||'',valor:k.valor??'',venc:String(k.vencimento||10),st:k.status||'ativo',login:k.pppoe_login||'',senha:k.pppoe_senha||senhaNova(),mac:k.mac||''};
+  Object.entries(set).forEach(([i,v])=>K(i).value=v);
+  $('#clh').textContent='✏️ Editar cliente';$('#clok').textContent='Salvar alterações';$('#clx').hidden=false;clMsg('');$('#clf').scrollIntoView({behavior:'smooth'})});
+$('#clf').addEventListener('submit',async e=>{e.preventDefault();
+  const cpf=soDig(K('cpf').value),zap=soDig(K('zap').value),mac=fMac(K('mac').value);
+  if(!cpfOk(cpf)){clMsg('CPF inválido. Confira os números.',1);K('cpf').focus();return}
+  if(zap.length<10||zap.length>11){clMsg('WhatsApp inválido. Coloque com DDD.',1);K('zap').focus();return}
+  if(mac.length!==17){clMsg('MAC do roteador incompleto. São 12 letras e números, ex.: AA:BB:CC:DD:EE:FF.',1);K('mac').focus();return}
+  if(K('nasc').value&&K('nasc').value>today()){clMsg('Data de nascimento no futuro.',1);return}
+  const [lat,lng]=(K('ll').value||'').split(',').map(x=>parseFloat(x));
+  const cli={nome:K('nome').value.trim().toUpperCase(),cpf,rg:soDig(K('rg').value)||null,rg_orgao:K('rgo').value.trim().toUpperCase()||null,nascimento:K('nasc').value||null,whatsapp:zap,telefone2:soDig(K('tel2').value)||null,email:K('mail').value.trim()||null,
+    cep:soDig(K('cep').value)||null,logradouro:K('rua').value.trim().toUpperCase(),numero:K('num').value.trim()||null,bairro:K('bai').value.trim().toUpperCase(),cidade:K('cid').value.trim().toUpperCase(),uf:K('uf').value.trim().toUpperCase(),complemento:K('comp').value.trim()||null,ponto_referencia:K('ref').value.trim()||null,lat:isFinite(lat)?lat:null,lng:isFinite(lng)?lng:null,obs:K('obs').value.trim()||null};
+  const con={plano:K('plano').value.trim(),valor:K('valor').value?Number(K('valor').value):null,vencimento:Number(K('venc').value),status:K('st').value,pppoe_login:K('login').value.trim().toLowerCase(),pppoe_senha:K('senha').value,mac};
+  const btn=$('#clok');btn.disabled=true;clMsg('Salvando…');
+  const erro=m=>{const t=String(m||'');return t.includes('core_clientes_cpf_key')?'Já existe um cliente com esse CPF.':t.includes('pppoe_login')?'Esse login de internet já está em uso. Escolha outro.':t.includes('mac_unico')?'Esse MAC já está preso a outro contrato.':'Não foi possível salvar: '+t};
+  try{
+    let cid=clEdit&&clEdit.cli;
+    if(cid){const r=await sb.from('core_clientes').update(cli).eq('id',cid).select().single();if(r.error)throw r.error;clientes.set(cid,r.data)}
+    else{const r=await sb.from('core_clientes').insert(cli).select().single();if(r.error)throw r.error;cid=r.data.id;clientes.set(cid,r.data)}
+    const r2=clEdit&&clEdit.con?await sb.from('core_contratos').update(con).eq('id',clEdit.con).select().single():await sb.from('core_contratos').insert({...con,cliente_id:cid}).select().single();
+    if(r2.error){if(!clEdit){clEdit={cli:cid,con:null};$('#clh').textContent='✏️ Editar cliente';$('#clok').textContent='Salvar alterações';$('#clx').hidden=false}throw r2.error}
+    contratos.set(r2.data.id,r2.data);
+    const n=cli.nome.split(' ')[0];limpaCl();clMsg(n+' salvo no NovaCore.');renderClientes();
+  }catch(x){clMsg(erro(x.message),1)}
+  btn.disabled=false;
+});
+limpaCl();
+
 /* Login */
 async function entrou(user){
   const {data:eu}=await sb.rpc('meu_perfil_infra');const p=eu&&eu[0];
@@ -525,7 +643,7 @@ async function entrou(user){
   $('#login').style.display='none';
   meuId=user.id;admin=p.papel_infra==='admin';
   document.body.classList.toggle('admin',admin);
-  carregar();tempoReal();
+  carregar();tempoReal();if(admin)carregaClientes();
 }
 $('#lf').addEventListener('submit',async e=>{
   e.preventDefault();$('#lerr').textContent='';
