@@ -1,0 +1,66 @@
+# Revisor automático: a cada mudança enviada ao GitHub, o Claude lê o que
+# mudou e deixa um comentário em português com os problemas que achou.
+# Precisa do segredo ANTHROPIC_API_KEY (Settings > Secrets and variables > Actions).
+name: Revisor
+
+on:
+  push:
+    branches: ["**"]
+    paths-ignore: [".github/**"]
+  pull_request:
+    types: [opened, synchronize]
+
+concurrency:
+  group: revisor-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    env:
+      TEM_CHAVE: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: Avisa se a chave ainda não foi guardada
+        if: env.TEM_CHAVE != 'true'
+        run: echo "::warning::Falta guardar a chave ANTHROPIC_API_KEY nos segredos do repositório. Revisão pulada."
+
+      - uses: actions/checkout@v6
+        if: env.TEM_CHAVE == 'true'
+        with:
+          fetch-depth: 2
+
+      - uses: anthropics/claude-code-action@v1
+        if: env.TEM_CHAVE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            EVENTO: ${{ github.event_name }}
+            COMMIT: ${{ github.sha }}
+            PR: ${{ github.event.pull_request.number }}
+
+            Você é o revisor do NovaCore, o sistema da NovaNet (provedor de internet).
+            Revise SÓ o que mudou nesta mudança:
+            - se EVENTO for push: veja com `git diff HEAD~1 HEAD` (se não houver commit anterior, use `git show HEAD`);
+            - se EVENTO for pull_request: veja com `gh pr diff PR`.
+
+            Procure: erros que vão quebrar a página ou o app, senhas/chaves/tokens à mostra,
+            dados de clientes ou funcionários expostos, falhas de segurança, links quebrados,
+            e coisas que claramente não fazem o que deveriam.
+
+            Escreva em português simples, sem termos técnicos difíceis. Quem lê não é programador.
+            Para cada problema: o arquivo e a linha, o que está errado e um exemplo de como corrigir.
+            Comece com uma linha: "✅ Tudo certo" ou "⚠️ Achei N problema(s)". Seja curto.
+
+            Publique UM comentário:
+            - push: `gh api repos/REPO/commits/COMMIT/comments -f body="..."`
+            - pull_request: `gh pr comment PR --body "..."`
+            Não altere nenhum arquivo.
+          claude_args: |
+            --allowedTools "Bash(git diff:*),Bash(git show:*),Bash(git log:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh api:*),Read,Grep,Glob"
