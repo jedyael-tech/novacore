@@ -252,6 +252,8 @@ form{padding:14px}
 <h2 class="sec">Minhas OS de hoje</h2>
 <p class="teste">🧪 <b>Tela de teste.</b> No app do técnico as OS vêm do SGP, pelo painel do Nem. Aqui são exemplos, para ver a tela e os botões.</p>
 <div class="osacts"><button type="button" data-v="estoque">📦 Meu estoque</button><button type="button" id="osmapa">🗺 Mapa das caixas</button></div>
+<input id="osq" type="search" placeholder="🔍 Pesquisar o nome do cliente" aria-label="Pesquisar o nome do cliente" style="width:100%;margin:4px 0 10px">
+<div class="subnav" id="osfil" role="group" aria-label="Situação"><button type="button" data-osf="abertas" aria-pressed="true">Abertas</button><button type="button" data-osf="fechadas" aria-pressed="false">Fechadas</button></div>
 <div id="oslist"></div>
 </section>
 <section id="resumo">
@@ -534,10 +536,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-v]')
 irPara(document.body.dataset.v||'demandas');
 // OS de exemplo (tela de teste): no app de verdade vêm do SGP pelo painel do Nem.
 const OS_EXEMPLO=[
-  {h:'08:30',tipo:'Instalação',cli:'Cliente Exemplo 1',bairro:'Centro'},
-  {h:'10:00',tipo:'Reparo · sem internet',cli:'Cliente Exemplo 2',bairro:'Planalto'},
-  {h:'14:00',tipo:'Troca de equipamento',cli:'Cliente Exemplo 3',bairro:'São Francisco'}];
-$('#oslist').innerHTML=OS_EXEMPLO.map(o=>`<div class="oscard"><p class="note">${esc(o.h)} · ${esc(o.tipo)}</p><h3>${esc(o.cli)}</h3><p class="note">${esc(o.bairro)}</p><div class="osb"><button type="button" data-osteste>🚗 A caminho</button><button type="button" data-osteste>📍 Check-in</button><button type="button" data-osteste>✅ Fechar OS</button></div></div>`).join('');
+  {h:'08:30',tipo:'Instalação',cli:'Cliente Exemplo 1',bairro:'Centro',fechada:false},
+  {h:'10:00',tipo:'Reparo · sem internet',cli:'Cliente Exemplo 2',bairro:'Planalto',fechada:false},
+  {h:'14:00',tipo:'Troca de equipamento',cli:'Cliente Exemplo 3',bairro:'São Francisco',fechada:false},
+  {h:'07:45',tipo:'Reparo · internet lenta',cli:'Cliente Exemplo 4',bairro:'Centro',fechada:true}];
+let osFiltro='abertas';
+const semAcento=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function renderOS(){const q=semAcento($('#osq').value.trim());
+  const ab=OS_EXEMPLO.filter(o=>!o.fechada).length;
+  $('#osfil').innerHTML=`<button type="button" data-osf="abertas" aria-pressed="${osFiltro==='abertas'}">Abertas (${ab})</button><button type="button" data-osf="fechadas" aria-pressed="${osFiltro==='fechadas'}">Fechadas (${OS_EXEMPLO.length-ab})</button>`;
+  const lista=OS_EXEMPLO.filter(o=>(osFiltro==='abertas')!==o.fechada).filter(o=>!q||semAcento(o.cli).includes(q));
+  $('#oslist').innerHTML=lista.map(o=>`<div class="oscard"${o.fechada?' style="border-left-color:var(--ok)"':''}><p class="note">${esc(o.h)} · ${esc(o.tipo)}${o.fechada?' · ✅ Fechada':''}</p><h3>${esc(o.cli)}</h3><p class="note">${esc(o.bairro)}</p>${o.fechada?'':'<div class="osb"><button type="button" data-osteste>🚗 A caminho</button><button type="button" data-osteste>📍 Check-in</button><button type="button" data-osteste>✅ Fechar OS</button></div>'}</div>`).join('')||`<p class="note">Nenhuma OS ${osFiltro==='abertas'?'aberta':'fechada'}${q?' com esse nome':''}.</p>`}
+$('#osq').addEventListener('input',renderOS);
+$('#osfil').addEventListener('click',e=>{const b=e.target.closest('[data-osf]');if(!b)return;osFiltro=b.dataset.osf;renderOS()});
+renderOS();
 $('#oslist').addEventListener('click',e=>{if(e.target.closest('[data-osteste]'))alert('Tela de teste: no app do técnico este botão fala com o painel do Nem, e o painel fala com o SGP.')});
 $('#osmapa').addEventListener('click',()=>alert('Tela de teste: no app do técnico, este botão abre o mapa da rede (caixas e cabos) do painel do Nem.'));
 function renderResumo(){const all=[...items.values()],hj=today();
@@ -545,10 +557,10 @@ function renderResumo(){const all=[...items.values()],hj=today();
   const princ={};movs.forEach(m=>{if(m.tecnico==='Estoque principal')princ[m.material_id]=(princ[m.material_id]||0)+Number(m.quantidade);else if(m.tipo==='entrega'||m.tipo==='devolucao')princ[m.material_id]=(princ[m.material_id]||0)-Number(m.quantidade)});
   const est=Object.entries(princ).filter(([,q])=>q>1e-9).map(([id,q])=>{const m=mats.get(id)||{};return `<tr><td>${esc(m.nome||'?')}</td><td>${esc(fmtQ(q))} ${esc(m.unidade||'')}</td></tr>`}).join('');
   const box=(n,t)=>`<div class="rbox"><b>${n}</b>${t}</div>`;
-  const feitas=0,meta=20,pct=Math.round(feitas/meta*100);
+  const feitas=OS_EXEMPLO.filter(o=>o.fechada).length,meta=20,pct=Math.round(feitas/meta*100);
   $('#rgrid').innerHTML=
    `<div class="rcard"><h3>🎯 Meta (exemplo)</h3><div class="pie" style="background:conic-gradient(var(--cyan) ${pct}%,var(--line) 0)"><span>${feitas}/${meta}</span></div><p class="note" style="text-align:center">Instalações na semana. No app, a meta vem do painel do Nem.</p></div>`+
-   `<div class="rcard"><h3>🔧 OS de hoje (exemplo)</h3><div class="rboxes">${box(OS_EXEMPLO.length,'em aberto')}${box(0,'feitas')}</div></div>`+
+   `<div class="rcard"><h3>🔧 OS de hoje (exemplo)</h3><div class="rboxes">${box(OS_EXEMPLO.filter(o=>!o.fechada).length,'em aberto')}${box(OS_EXEMPLO.filter(o=>o.fechada).length,'feitas')}</div></div>`+
    `<div class="rcard"><h3>📋 Infra em aberto</h3><div class="rboxes">${box(ab.length,'a fazer')}${box(hoje,'para hoje')}${box(atr,'atrasadas')}</div></div>`+
    `<div class="rcard"><h3>📦 Estoque da infra</h3>${est?`<table>${est}</table>`:'<p class="note">Nenhum material com saldo.</p>'}</div>`}
 $('#plist').addEventListener('change',async e=>{const el=e.target.closest('[data-papel]');if(!el)return;const id=el.dataset.papel,old=perfis.get(id);
