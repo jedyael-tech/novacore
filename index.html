@@ -255,6 +255,12 @@ form{padding:14px}
 <input id="osq" type="search" placeholder="🔍 Pesquisar o nome do cliente" aria-label="Pesquisar o nome do cliente" style="width:100%;margin:4px 0 10px">
 <div class="subnav" id="osfil" role="group" aria-label="Situação"><button type="button" data-osf="abertas" aria-pressed="true">Abertas</button><button type="button" data-osf="fechadas" aria-pressed="false">Fechadas</button></div>
 <div id="oslist"></div>
+<h2 class="sec" style="margin-top:26px">🚗 Rota do dia</h2>
+<p class="teste">🧪 <b>Exemplo.</b> Cada check-in salva onde fica a casa do cliente. Aqui aparece o trecho de um cliente até o outro: quantos km e quanto tempo. Os km são em linha reta até termos o rastreador do carro.</p>
+<div id="rota"></div>
+<h2 class="sec" style="margin-top:22px">📍 Ordem sugerida</h2>
+<p class="note">Saindo do último check-in, o mais perto primeiro.</p>
+<div id="ordem"></div>
 </section>
 <section id="resumo">
 <h2 class="sec">Resumo</h2>
@@ -536,10 +542,30 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-v]')
 irPara(document.body.dataset.v||'demandas');
 // OS de exemplo (tela de teste): no app de verdade vêm do SGP pelo painel do Nem.
 const OS_EXEMPLO=[
-  {h:'08:30',tipo:'Instalação',cli:'Cliente Exemplo 1',bairro:'Centro',fechada:false},
-  {h:'10:00',tipo:'Reparo · sem internet',cli:'Cliente Exemplo 2',bairro:'Planalto',fechada:false},
-  {h:'14:00',tipo:'Troca de equipamento',cli:'Cliente Exemplo 3',bairro:'São Francisco',fechada:false},
-  {h:'07:45',tipo:'Reparo · internet lenta',cli:'Cliente Exemplo 4',bairro:'Centro',fechada:true}];
+  {h:'08:30',tipo:'Instalação',cli:'Cliente Exemplo 1',bairro:'Centro',fechada:false,lat:-4.1305,lng:-38.2398},
+  {h:'10:00',tipo:'Reparo · sem internet',cli:'Cliente Exemplo 2',bairro:'Planalto',fechada:false,lat:-4.1468,lng:-38.2551},
+  {h:'14:00',tipo:'Troca de equipamento',cli:'Cliente Exemplo 3',bairro:'São Francisco',fechada:false,lat:-4.1342,lng:-38.2425},
+  {h:'07:45',tipo:'Reparo · internet lenta',cli:'Cliente Exemplo 4',bairro:'Centro',fechada:true,lat:-4.1281,lng:-38.2367}];
+// Check-ins do dia (exemplo): a hora em que o técnico chegou em cada casa.
+const ROTA_EXEMPLO=[
+  {cli:'Base NovaNet',lat:-4.1255,lng:-38.2330,sai:'07:20'},
+  {cli:'Cliente Exemplo 4',lat:-4.1281,lng:-38.2367,chega:'07:31',sai:'08:05'},
+  {cli:'Cliente Exemplo 1',lat:-4.1305,lng:-38.2398,chega:'08:14'}];
+// Distância em linha reta (km) entre dois pontos.
+function kmEntre(a,b){const R=6371,r=x=>x*Math.PI/180,dLa=r(b.lat-a.lat),dLo=r(b.lng-a.lng);
+  const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const minEntre=(a,b)=>{const m=t=>{const[h,mi]=t.split(':').map(Number);return h*60+mi};return m(b)-m(a)};
+const fmtKm=k=>k.toLocaleString('pt-BR',{maximumFractionDigits:1,minimumFractionDigits:1});
+function renderRota(){let tk=0,tm=0;
+  const trechos=ROTA_EXEMPLO.slice(1).map((p,i)=>{const a=ROTA_EXEMPLO[i],k=kmEntre(a,p),m=minEntre(a.sai,p.chega);tk+=k;tm+=m;
+    return `<tr><td>${esc(a.cli)} → <b>${esc(p.cli)}</b></td><td>${fmtKm(k)} km</td><td>${m} min</td></tr>`}).join('');
+  $('#rota').innerHTML=`<table><tr><th>Trecho</th><th>Km</th><th>Tempo</th></tr>${trechos}<tr><td><b>Total</b></td><td><b>${fmtKm(tk)} km</b></td><td><b>${tm} min</b></td></tr></table>`;
+  // Ordem sugerida: do último check-in, vai sempre ao cliente aberto mais perto.
+  let atual=ROTA_EXEMPLO[ROTA_EXEMPLO.length-1];const feitos=new Set(ROTA_EXEMPLO.map(p=>p.cli));
+  const falta=OS_EXEMPLO.filter(o=>!o.fechada&&!feitos.has(o.cli));const ordem=[];
+  while(falta.length){let i=0;falta.forEach((o,j)=>{if(kmEntre(atual,o)<kmEntre(atual,falta[i]))i=j});const o=falta.splice(i,1)[0];ordem.push({o,k:kmEntre(atual,o)});atual=o}
+  $('#ordem').innerHTML=ordem.length?`<ol>${ordem.map(({o,k})=>`<li><b>${esc(o.cli)}</b> · ${esc(o.bairro)} · ${fmtKm(k)} km${o.h?` <span class="note">(agendada ${esc(o.h)})</span>`:''}</li>`).join('')}</ol>`:'<p class="note">Nenhuma OS aberta.</p>'}
+renderRota();
 let osFiltro='abertas';
 const semAcento=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function renderOS(){const q=semAcento($('#osq').value.trim());
