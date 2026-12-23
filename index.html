@@ -64,7 +64,7 @@ header h1 b{color:var(--cyan)}
 <div class="stat"><strong id="nOk">0</strong><span>Feitas</span></div>
 <div class="stat"><strong id="nNo">0</strong><span>Não feitas</span></div>
 </div>
-<div class="navv" role="group" aria-label="Seção"><button type="button" data-v="demandas" aria-pressed="true">📋 Demandas</button><button type="button" data-v="estoque" aria-pressed="false">📦 Estoque</button><button type="button" data-v="equipe" class="soadm" aria-pressed="false">👥 Equipe</button><a href="ponto/" class="ponto-link">⏱ Ponto</a></div>
+<div class="navv" role="group" aria-label="Seção"><a href="ponto/" class="ponto-link">⏱ Ponto</a><button type="button" data-v="os" aria-pressed="false">🔧 OS</button><button type="button" data-v="demandas" aria-pressed="true">📋 Infra</button><button type="button" data-v="resumo" aria-pressed="false">📊 Resumo</button><button type="button" data-v="equipe" class="soadm" aria-pressed="false">👥 Equipe</button></div>
 </div></header>
 
 <style>
@@ -81,6 +81,7 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
 </style>
 <main class="wrap">
 <div id="demandas">
+<div class="subnav" role="group" aria-label="Infra"><button type="button" data-v="demandas">📋 Demandas</button><button type="button" data-v="estoque">📦 Estoque da infra</button></div>
 <form id="f">
 <h2>Nova demanda</h2>
 <label class="full">O que precisa ser feito<input id="t" required maxlength="160" placeholder="Ex.: trocar ONU da CTO 14"></label>
@@ -130,7 +131,7 @@ li.feito h3{text-decoration:line-through;color:var(--mute)}
 .clist li{display:block;padding:10px;border-left:3px solid var(--cyan);border-radius:10px}
 .clist small,.sub small{color:var(--mute)}
 .navv{display:flex;gap:8px;margin-top:14px}.navv button{white-space:nowrap;flex:1 1 0;padding:0 8px!important;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(22,217,240,.4);padding:0 16px}.navv button[aria-pressed=true]{background:var(--cyan);color:#04123a}
-#estoque,#equipe{display:none}body[data-v=estoque] #estoque,body[data-v=equipe] #equipe{display:block}body[data-v=estoque] #demandas,body[data-v=equipe] #demandas{display:none}
+#estoque,#equipe,#os,#resumo{display:none}body[data-v=estoque] #estoque,body[data-v=equipe] #equipe,body[data-v=os] #os,body[data-v=resumo] #resumo{display:block}body[data-v=estoque] #demandas,body[data-v=equipe] #demandas,body[data-v=os] #demandas,body[data-v=resumo] #demandas{display:none}.subnav{display:flex;gap:8px;margin:18px 0 0}.subnav button{flex:1 1 0;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}.subnav button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}.teste{background:light-dark(#fff7e0,#2a2310);border:1px dashed light-dark(#d9a400,#8a6d1a);border-radius:12px;padding:10px 12px;margin:14px 0;font-size:14px}.osacts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.osacts button{flex:1 1 40%;min-height:44px}.oscard{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:14px;padding:12px 14px;margin:10px 0}.oscard h3{font-size:17px;margin:2px 0}.oscard .note{margin:2px 0}.oscard .osb{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.oscard .osb button{flex:1 1 30%;min-height:40px}.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:16px 0}.rcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}.rcard h3{font-size:16px;margin:0 0 10px}.rboxes{display:flex;gap:8px}.rbox{flex:1;text-align:center;border-radius:12px;padding:10px 4px;background:light-dark(#eef4ff,#13265a)}.rbox b{display:block;font-size:24px}.pie{width:120px;height:120px;border-radius:50%;margin:6px auto;display:grid;place-items:center}.pie span{width:84px;height:84px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700;font-size:20px}
 .ctit{grid-column:1/-1;font:600 15px Sora,Inter,sans-serif;color:var(--cyan);margin:8px 0 0;border-top:1px solid var(--line);padding-top:10px}
 .s2{grid-column:span 2}@media(max-width:640px){.s2{grid-column:1/-1}}
 .crow{display:block;padding:12px 14px;border-left-width:6px}.crow.ativo{border-left-color:var(--ok)}.crow.suspenso{border-left-color:var(--no)}.crow.cancelado{border-left-color:var(--mute);opacity:.7}
@@ -224,7 +225,8 @@ form{padding:14px}
 <ul id="list"><li class="empty" style="display:block">Carregando demandas…</li></ul>
 </div>
 <section id="estoque">
-<h2 class="sec">Estoque</h2>
+<div class="subnav" role="group" aria-label="Infra"><button type="button" data-v="demandas">📋 Demandas</button><button type="button" data-v="estoque">📦 Estoque da infra</button></div>
+<h2 class="sec">Estoque da infra</h2>
 <p class="note">Entradas (compras) vão para o estoque principal. Cada entrega ao técnico sai do principal; devoluções voltam para ele. O material usado nas demandas sai do saldo do técnico.</p>
 <div class="tecs" id="tecs"></div>
 <form id="movf" class="adm">
@@ -245,6 +247,17 @@ form{padding:14px}
 </form>
 <h2 class="sec">Histórico de material</h2>
 <ul class="hist" id="hist"></ul>
+</section>
+<section id="os">
+<h2 class="sec">Minhas OS de hoje</h2>
+<p class="teste">🧪 <b>Tela de teste.</b> No app do técnico as OS vêm do SGP, pelo painel do Nem. Aqui são exemplos, para ver a tela e os botões.</p>
+<div class="osacts"><button type="button" data-v="estoque">📦 Meu estoque</button><button type="button" id="osmapa">🗺 Mapa das caixas</button></div>
+<div id="oslist"></div>
+</section>
+<section id="resumo">
+<h2 class="sec">Resumo</h2>
+<p class="note">Só para ver. Aqui não se faz nada.</p>
+<div class="rgrid" id="rgrid"></div>
 </section>
 <section id="equipe">
 <h2 class="sec">Equipe</h2>
@@ -300,6 +313,7 @@ function render(){
   $('#nAb').textContent=all.filter(d=>d.status==='aberta').length;
   $('#nOk').textContent=all.filter(d=>d.status==='feito').length;
   $('#nNo').textContent=all.filter(d=>d.status==='nao').length;
+  if(document.body.dataset.v==='resumo')renderResumo();
   const q=$('#q').value.trim().toLowerCase(),hj=today(),ft=$('#ft').value;
   const rows=all.filter(d=>(filtro==='todas'||d.status===filtro)&&(!ft||(d.resp||'').includes(ft))&&(!q||[d.titulo,d.local,d.resp].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>(a.status==='aberta'?0:1)-(b.status==='aberta'?0:1)||(pr[a.prioridade]??1)-(pr[b.prioridade]??1)||(a.agendado?new Date(a.agendado):Infinity)-(b.agendado?new Date(b.agendado):Infinity)||new Date(b.criado)-new Date(a.criado));
@@ -339,6 +353,7 @@ function renderEquipe(){
   $('#plist').innerHTML=l.map(p=>`<div class="prow"><div><b>${esc(p.nome||'(sem nome ainda)')}</b>${p.user_id===meuId?'<span class="papel">você</span>':''}</div><select data-papel="${esc(p.user_id)}" aria-label="Papel" ${p.user_id===meuId?'disabled':''}>${opts([['tecnico','Técnico'],['admin','Admin'],['','Sem acesso à infra']],p.papel||'')}</select></div>`).join('')||'<p class="note">Ninguém ainda.</p>';
 }
 function renderEstoque(){
+  if(document.body.dataset.v==='resumo')setTimeout(renderResumo);
   const PR='Estoque principal',saldo={},princ={};tecnicos().forEach(t=>saldo[t]={});
   mats.forEach((m,id)=>princ[id]=0);
   movs.forEach(m=>{const q=Number(m.quantidade);
@@ -511,7 +526,31 @@ $('#matlist').addEventListener('click',async e=>{const b=e.target.closest('[data
   const id=b.dataset.delmat;const {error}=await sb.from('infra_materiais').delete().eq('id',id);
   if(error){msg('Não dá para remover: esse material já tem movimentos registrados.');b.dataset.c='';b.textContent='Remover';return}
   mats.delete(id);render()});
-document.querySelectorAll('.navv button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.navv button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.body.dataset.v=b.dataset.v;window.scrollTo({top:0})}));
+function irPara(v){document.body.dataset.v=v;const top=v==='estoque'?'demandas':v;
+  document.querySelectorAll('.navv button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===top));
+  document.querySelectorAll('.subnav button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));
+  if(v==='resumo')renderResumo();window.scrollTo({top:0})}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b&&(b.closest('.navv')||b.closest('.subnav')||b.closest('.osacts')))irPara(b.dataset.v)});
+irPara(document.body.dataset.v||'demandas');
+// OS de exemplo (tela de teste): no app de verdade vêm do SGP pelo painel do Nem.
+const OS_EXEMPLO=[
+  {h:'08:30',tipo:'Instalação',cli:'Cliente Exemplo 1',bairro:'Centro'},
+  {h:'10:00',tipo:'Reparo · sem internet',cli:'Cliente Exemplo 2',bairro:'Planalto'},
+  {h:'14:00',tipo:'Troca de equipamento',cli:'Cliente Exemplo 3',bairro:'São Francisco'}];
+$('#oslist').innerHTML=OS_EXEMPLO.map(o=>`<div class="oscard"><p class="note">${esc(o.h)} · ${esc(o.tipo)}</p><h3>${esc(o.cli)}</h3><p class="note">${esc(o.bairro)}</p><div class="osb"><button type="button" data-osteste>🚗 A caminho</button><button type="button" data-osteste>📍 Check-in</button><button type="button" data-osteste>✅ Fechar OS</button></div></div>`).join('');
+$('#oslist').addEventListener('click',e=>{if(e.target.closest('[data-osteste]'))alert('Tela de teste: no app do técnico este botão fala com o painel do Nem, e o painel fala com o SGP.')});
+$('#osmapa').addEventListener('click',()=>alert('Tela de teste: no app do técnico, este botão abre o mapa da rede (caixas e cabos) do painel do Nem.'));
+function renderResumo(){const all=[...items.values()],hj=today();
+  const ab=all.filter(d=>d.status==='aberta'),hoje=ab.filter(d=>(d.agendado||'').slice(0,10)===hj||d.prazo===hj).length,atr=ab.filter(d=>d.prazo&&d.prazo<hj).length;
+  const princ={};movs.forEach(m=>{if(m.tecnico==='Estoque principal')princ[m.material_id]=(princ[m.material_id]||0)+Number(m.quantidade);else if(m.tipo==='entrega'||m.tipo==='devolucao')princ[m.material_id]=(princ[m.material_id]||0)-Number(m.quantidade)});
+  const est=Object.entries(princ).filter(([,q])=>q>1e-9).map(([id,q])=>{const m=mats.get(id)||{};return `<tr><td>${esc(m.nome||'?')}</td><td>${esc(fmtQ(q))} ${esc(m.unidade||'')}</td></tr>`}).join('');
+  const box=(n,t)=>`<div class="rbox"><b>${n}</b>${t}</div>`;
+  const feitas=0,meta=20,pct=Math.round(feitas/meta*100);
+  $('#rgrid').innerHTML=
+   `<div class="rcard"><h3>🎯 Meta (exemplo)</h3><div class="pie" style="background:conic-gradient(var(--cyan) ${pct}%,var(--line) 0)"><span>${feitas}/${meta}</span></div><p class="note" style="text-align:center">Instalações na semana. No app, a meta vem do painel do Nem.</p></div>`+
+   `<div class="rcard"><h3>🔧 OS de hoje (exemplo)</h3><div class="rboxes">${box(OS_EXEMPLO.length,'em aberto')}${box(0,'feitas')}</div></div>`+
+   `<div class="rcard"><h3>📋 Infra em aberto</h3><div class="rboxes">${box(ab.length,'a fazer')}${box(hoje,'para hoje')}${box(atr,'atrasadas')}</div></div>`+
+   `<div class="rcard"><h3>📦 Estoque da infra</h3>${est?`<table>${est}</table>`:'<p class="note">Nenhum material com saldo.</p>'}</div>`}
 $('#plist').addEventListener('change',async e=>{const el=e.target.closest('[data-papel]');if(!el)return;const id=el.dataset.papel,old=perfis.get(id);
   const {error}=await sb.rpc('definir_papel_infra',{p_id:id,p_papel:el.value||null});
   if(error){msg(error.message.includes('pelo menos um')?'O sistema precisa ter pelo menos um administrador.':'Não foi possível mudar: '+error.message);el.value=old.papel;return}
