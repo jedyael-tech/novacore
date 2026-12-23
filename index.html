@@ -352,7 +352,7 @@ function fillTecs(){
 }
 function renderEquipe(){
   const l=[...perfis.values()].sort((a,b)=>(a.papel===b.papel?0:a.papel==='admin'?-1:1)||(a.nome||a.email||'').localeCompare(b.nome||b.email||''));
-  $('#plist').innerHTML=l.map(p=>`<div class="prow"><div><b>${esc(p.nome||'(sem nome ainda)')}</b>${p.user_id===meuId?'<span class="papel">você</span>':''}</div><select data-papel="${esc(p.user_id)}" aria-label="Papel" ${p.user_id===meuId?'disabled':''}>${opts([['tecnico','Técnico'],['admin','Admin'],['','Sem acesso à infra']],p.papel||'')}</select></div>`).join('')||'<p class="note">Ninguém ainda.</p>';
+  $('#plist').innerHTML=l.map(p=>`<div class="prow"><div><b>${esc(p.nome||'(sem nome ainda)')}</b>${p.user_id===meuId?'<span class="papel">você</span>':''}</div><select data-papel="${esc(p.user_id)}" aria-label="Papel" ${p.user_id===meuId?'disabled':''}>${opts([['tecnico','Técnico'],['admin','Admin'],['','Funcionário interno (só ponto)']],p.papel||'')}</select></div>`).join('')||'<p class="note">Ninguém ainda.</p>';
 }
 function renderEstoque(){
   if(document.body.dataset.v==='resumo')setTimeout(renderResumo);
@@ -591,7 +591,9 @@ $('#cadf').addEventListener('submit',async e=>{e.preventDefault();const btn=$('#
 /* Login */
 async function entrou(user){
   const {data:eu}=await sb.rpc('meu_perfil_infra');const p=eu&&eu[0];
-  if(!p||!p.papel_infra){$('#lerr').textContent=p?'Você ainda não tem acesso à infra. Peça ao administrador.':'Cadastro não encontrado. Peça ao administrador.';await sb.auth.signOut();return}
+  // Funcionário interno (sem papel na infra) só bate o ponto: vai direto para a tela do ponto.
+  if(p&&!p.papel_infra){location.replace('ponto/');return}
+  if(!p){$('#lerr').textContent='Cadastro não encontrado. Peça ao administrador.';await sb.auth.signOut();return}
   nome=(p.nome||'').trim().split(/\s+/)[0]||'';
   $('#login').style.display='none';
   meuId=user.id;admin=p.papel_infra==='admin';
