@@ -38,7 +38,7 @@ button{cursor:pointer;min-height:44px;border-radius:12px;border:0;font-weight:60
 <div id="login"><form id="lf">
 <img class="lg" src="logo.jpg" alt="NovaNet" width="96" height="96">
 <h2>NovaCore · Infra</h2><p>Entre com o seu WhatsApp e a mesma senha do app de ponto.</p>
-<label>WhatsApp (com DDD)<input id="le" type="tel" inputmode="tel" autocomplete="username" placeholder="(85) 99999-9999" required></label>
+<label>Login<input id="le" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Seu primeiro nome" required></label>
 <label>Senha<input id="lp" type="password" autocomplete="current-password" required></label>
 <label id="lnw" hidden>Seu nome (aparece em "Feito por")<input id="ln" maxlength="40"></label>
 <button class="add" type="submit">Entrar</button><p id="lerr"></p>
@@ -634,8 +634,15 @@ $('#lf').addEventListener('submit',async e=>{
     if(error){$('#lerr').textContent=error.message;return}
     $('#lf').dataset.step='';entrou(data.user);return;
   }
-  const {data,error}=await sb.auth.signInWithPassword({email:emailDe($('#le').value),password:$('#lp').value});
-  if(error){const m=(error.message||'').toLowerCase();$('#lerr').textContent=m.includes('confirm')?'Este e-mail ainda não foi confirmado no Supabase.':m.includes('invalid')?'WhatsApp ou senha incorretos.':'Erro: '+error.message;return}
+  const login=$('#le').value.trim(),senha=$('#lp').value;let data,error;
+  if(/[a-zà-ÿ]/i.test(login)){ // entra pelo primeiro nome
+    try{
+      const r=await fetch(SUPABASE_URL+'/functions/v1/entrar-nome',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY},body:JSON.stringify({login,senha})});
+      const j=await r.json();if(!r.ok){$('#lerr').textContent=j.erro||'Não deu para entrar agora. Tente de novo.';return}
+      ({data,error}=await sb.auth.setSession(j));
+    }catch(_){$('#lerr').textContent='Sem conexão. Tente de novo.';return}
+  }else ({data,error}=await sb.auth.signInWithPassword({email:emailDe(login),password:senha})); // ou pelo WhatsApp
+  if(error){const m=(error.message||'').toLowerCase();$('#lerr').textContent=m.includes('confirm')?'Este e-mail ainda não foi confirmado no Supabase.':m.includes('invalid')?'Login ou senha errados.':'Erro: '+error.message;return}
   entrou(data.user);
 });
 $('#sair').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
