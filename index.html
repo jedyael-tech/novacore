@@ -122,7 +122,7 @@ li.feito h3{text-decoration:line-through;color:var(--mute)}
 .sub{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}.sub li{background:none;border:0;padding:0;display:block;color:var(--mute)}.sub a{color:var(--ink)}
 .galeria{display:flex;flex-wrap:wrap;gap:6px}.galeria .thumb{margin-top:0}
 .cam{width:auto!important;padding:0 12px}
-.del{display:none}body.admin .del{display:block}
+.del{display:none}body.admin .del{display:block}.locm{display:none}body.admin .locm{display:block}
 .cmt,.mat{background:transparent;color:var(--ink);border:1px solid var(--line);padding:0 12px}
 .modal{position:fixed;inset:0;background:rgba(2,8,26,.7);display:none;place-items:center;padding:16px;z-index:15}.modal.on{display:grid}
 .modal form{grid-template-columns:minmax(0,1fr);width:100%;max-width:440px;margin:0;max-height:90vh;overflow:auto}
@@ -342,7 +342,7 @@ function render(){
       ${d.prazo?`<span class="tag ${late?'late':''}">⏰ ${late?'Atrasada · ':''}${esc(dBR(d.prazo))}</span>`:''}
     </div>
     <div class="meta" style="margin-top:4px">${d.status!=='aberta'&&d.por_nome?`<span>${esc(label[d.status])} por <b>${esc(d.por_nome)}</b> em ${esc(fmt(d.atualizado))}</span>`:`<span>Criada${d.criado_por_nome?` por <b>${esc(d.criado_por_nome)}</b>`:''} em ${esc(fmt(d.criado))}</span>`}</div>
-    ${ls.length?`<details class="bloco"><summary>📍 Localizações (${ls.length})</summary><ul class="sub">${ls.slice().reverse().map(l=>`<li>${l.por?`<b>${esc(l.por)}</b> · `:''}${esc(fmt(l.em))}${l.precisao?` (±${Math.round(Number(l.precisao))} m)`:''} · <a href="https://www.google.com/maps?q=${Number(l.lat)},${Number(l.lng)}" target="_blank" rel="noopener">ver no mapa</a></li>`).join('')}</ul></details>`:''}
+    ${ls.length?`<details class="bloco"><summary>📍 Localizações (${ls.length})</summary><ul class="sub">${ls.slice().reverse().map(l=>`<li>${l.por?`<b>${esc(l.por)}</b> · `:''}${esc(fmt(l.em))}${l.manual?' (marcado à mão pelo administrador)':l.precisao?` (±${Math.round(Number(l.precisao))} m)`:''} · <a href="https://www.google.com/maps?q=${Number(l.lat)},${Number(l.lng)}" target="_blank" rel="noopener">ver no mapa</a></li>`).join('')}</ul></details>`:''}
     ${(()=>{const cs=coms.get(d.id)||[];return cs.length?`<details class="bloco"><summary>💬 Comentários (${cs.length})</summary><ul class="sub">${cs.slice(-3).map(c=>`<li><b>${esc(c.autor_nome||'alguém')}</b> <small>${esc(fmt(c.criado))}</small><br>${esc(c.texto)}</li>`).join('')}</ul></details>`:''})()}
     ${(()=>{const ms=movs.filter(m=>m.demanda_id===d.id);return ms.length?`<details class="bloco"><summary>🧰 Material usado (${ms.length})</summary><ul class="sub">${ms.map(m=>{const t=mats.get(m.material_id)||{};return `<li><b>${esc(m.tecnico)}</b> · ${esc(fmtQ(-m.quantidade))} ${esc(t.unidade||'')} ${esc(t.nome||'?')} <small>${esc(fmt(m.criado))}</small></li>`}).join('')}</ul></details>`:''})()}
     ${fs.length?`<details class="bloco" open><summary>📷 Fotos (${fs.length})</summary><div class="galeria">${fs.map(x=>`<a class="thumb" href="${esc(x.url)}" data-a="ver" title="${esc((x.por?x.por+' · ':'')+(x.em?fmt(x.em):''))}"><img src="${esc(x.url)}" alt="Foto da demanda" loading="lazy"></a>`).join('')}</div></details>`:''}</div>
@@ -351,6 +351,7 @@ function render(){
       <button class="no ${d.status==='feito'?'off':''}" data-a="nao" aria-pressed="${d.status==='nao'}">✕ Não feito</button>
       <button class="agb" data-a="ag">🗓 Agendar</button>
       <button class="loc" data-a="loc">📍 No local</button>
+      <button class="loc locm" data-a="locm" title="Só o administrador: marcar o local sem estar lá">📌 Marcar local</button>
       <button class="cam" data-a="foto" aria-label="Adicionar foto">📷<span class="tx"> Foto</span></button>
       <button class="cmt" data-a="cmt">💬 Comentar</button>
       <button class="mat" data-a="mat">🧰 Material</button>
@@ -474,8 +475,19 @@ $('#list').addEventListener('click',async e=>{
   if(a==='foto'){upId=id;$('#ph2').click();return}
   if(a==='cmt'){cmId=id;$('#cmt').textContent=d.titulo;listaCom();$('#cm').classList.add('on');$('#cmx').focus();return}
   if(a==='mat'){mmId=id;$('#mmt').textContent=d.titulo;const pref=tecnicos().includes(d.resp)?d.resp:(tecnicos().includes(nome)?nome:tecnicos()[0]);$('#mmtec').innerHTML=opts(tecnicos().map(t=>[t,t]),pref);$('#mmmat').innerHTML=opts(matOpts(),$('#mmmat').value);$('#mmq').value='';$('#mmo').value='';$('#mm').classList.add('on');return}
-  if(a==='feito'&&d.status!=='feito'&&!admin&&(!fotosDe(d).length||!locaisDe(d).length)){msg('Para marcar como Feito: envie pelo menos 1 foto (📷) e toque em 📍 No local.');alert2(b);return}
+  // O local marcado à mão pelo administrador não prova que o técnico foi lá.
+  if(a==='feito'&&d.status!=='feito'&&!admin&&(!fotosDe(d).length||!locaisDe(d).some(l=>!l.manual))){msg('Para marcar como Feito: envie pelo menos 1 foto (📷) e toque em 📍 No local.');alert2(b);return}
   if(a==='ag'){agId=id;$('#agt').textContent=d.titulo;$('#agd').value=dLocal(d.agendado);$('#agr').value=d.resp&&[...$('#agr').options].some(o=>o.value===d.resp)?d.resp:'';$('#agm').classList.add('on');$('#agd').focus();return}
+  // Só o administrador: marca o ponto à mão, sem estar no local e sem a regra da margem do GPS.
+  if(a==='locm'){
+    if(!admin)return;
+    const t=prompt('Cole a latitude e a longitude do ponto (no Google Maps, toque e segure no lugar e copie os números). Ex.: -4.1300, -38.2400');
+    if(t==null)return;
+    const n=t.replace(/[()]/g,' ').match(/-?\d+(?:[.,]\d+)?/g),[la,lo]=(n||[]).map(x=>Number(x.replace(',','.')));
+    if(!n||n.length!==2||!isFinite(la)||!isFinite(lo)||Math.abs(la)>90||Math.abs(lo)>180){msg('Não entendi o ponto. Cole assim: -4.1300, -38.2400');return}
+    const cur=items.get(id)||d;upd(id,{locais:[...locaisDe(cur),{lat:la,lng:lo,manual:true,em:new Date().toISOString(),por:nome}]});
+    msg('Local marcado à mão.');return;
+  }
   if(a==='loc'){
     if(!navigator.geolocation){msg('Este aparelho não permite pegar a localização.');return}
     b.disabled=true;b.textContent='📍 Buscando…';
